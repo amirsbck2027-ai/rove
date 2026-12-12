@@ -172,6 +172,7 @@ export default function MapScreen() {
 
   const onPinPress = (spot: Spot) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (activeRouteId && spot.id !== activeRouteId) setActiveRoute(null);
     setSelectedId(spot.id);
     flyTo(spot);
   };
@@ -342,7 +343,7 @@ export default function MapScreen() {
         </ScrollView>
       </View>
 
-      <View style={[styles.scanButton, { top: topBar + 112 }]}>
+      <View style={[styles.scanButton, { top: topBar + 136 }]}>
         <GlassButton
           size={48}
           accessibilityLabel="Scan saved spots around me"
@@ -469,7 +470,7 @@ const styles = StyleSheet.create({
   routeIcon: { width: 40, height: 40, borderRadius: 20, backgroundColor: glass.iceFill, alignItems: 'center', justifyContent: 'center' },
   routeCopy: { flex: 1, minWidth: 0, gap: 3 },
   routeName: { color: colors.textPrimary, fontSize: 17, fontWeight: '600' },
-  routeControl: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)' },
+  routeControl: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: StyleSheet.hairlineWidth, borderColor: glass.border },
   routeFootnote: { color: colors.textTertiary, fontSize: 12, paddingLeft: 50 },
   thumb: { width: 80, height: 80, borderRadius: 16, backgroundColor: colors.surface },
   previewText: { flex: 1, minWidth: 0, gap: 4 },
