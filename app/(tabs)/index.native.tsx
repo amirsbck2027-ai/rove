@@ -12,6 +12,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTabBarOffset } from '../../components/FloatingTabBar';
 import { GlassButton, GlassPill, GlassSurface } from '../../components/GlassSurface';
 import { ACTIVE_PIN, INACTIVE_PIN, MapPin } from '../../components/MapPin';
+import { getWalkingRoute } from '../../services/routing';
+import { CITY_REGIONS } from '../../data/seed';
 import { useUserLocation } from '../../services/useUserLocation';
 import { useRoveStore } from '../../store/useRoveStore';
 import { colors, glass, radii, space } from '../../theme/tokens';
@@ -32,12 +34,10 @@ interface Filters {
 const NO_FILTERS: Filters = { open: false, saved: false, cats: [] };
 
 function SpotMarker({ spot, active, onPress }: { spot: Spot; active: boolean; onPress: () => void }) {
-  // Apple Maps snapshots custom marker views; keep tracking on briefly after any change.
   const [tracks, setTracks] = useState(true);
   useEffect(() => {
     setTracks(true);
-    if (active) return;
-    const t = setTimeout(() => setTracks(false), 700);
+    const t = setTimeout(() => setTracks(false), 300);
     return () => clearTimeout(t);
   }, [active]);
 
@@ -47,7 +47,7 @@ function SpotMarker({ spot, active, onPress }: { spot: Spot; active: boolean; on
       coordinate={spot}
       anchor={dims.anchor}
       onPress={onPress}
-      tracksViewChanges={tracks || active}
+      tracksViewChanges={tracks}
       zIndex={active ? 10 : 1}
     >
       <MapPin category={spot.category} active={active} label={active ? spot.name : undefined} />
@@ -63,6 +63,8 @@ export default function MapScreen() {
   const collections = useRoveStore((s) => s.collections);
   const prefs = useRoveStore((s) => s.prefs);
   const userLocation = useRoveStore((s) => s.userLocation);
+  const city = useRoveStore((s) => s.city);
+  const setCity = useRoveStore((s) => s.setCity);
   const focusRequest = useRoveStore((s) => s.focusRequest);
   const activeRouteId = useRoveStore((s) => s.activeRouteId);
   const setActiveRoute = useRoveStore((s) => s.setActiveRoute);
@@ -77,13 +79,16 @@ export default function MapScreen() {
   const [scanNearby, setScanNearby] = useState(false);
   const [scanning, setScanning] = useState(false);
   const handledNonce = useRef<number | null>(null);
+  const routeOrigin = useRef(userLocation ?? CITY_REGIONS[city]);
+  const [routeCoordinates, setRouteCoordinates] = useState<{ latitude: number; longitude: number }[]>([]);
 
-  const anchor = useMemo(() => resolveAnchor(userLocation), [userLocation]);
+  const anchor = useMemo(() => resolveAnchor(scanNearby ? userLocation : null, city), [scanNearby, userLocation, city]);
 
   const filtered = useMemo(() => {
     const now = new Date();
     const q = query.trim().toLowerCase();
     return spots.filter((s) => {
+      if (s.city !== city && s.id !== selectedId && s.id !== activeRouteId && !collectionFilter) return false;
       if (scanNearby && userLocation && distanceMeters(userLocation, s) > 2000) return false;
       if (collectionFilter && !s.collections.includes(collectionFilter)) return false;
       if (filters.open && !isOpen(s, now)) return false;
@@ -92,7 +97,7 @@ export default function MapScreen() {
       if (q && !`${s.name} ${s.cuisine} ${s.note}`.toLowerCase().includes(q)) return false;
       return true;
     });
-  }, [spots, filters, query, collectionFilter, scanNearby, userLocation]);
+  }, [spots, filters, query, collectionFilter, scanNearby, userLocation, city, selectedId, activeRouteId]);
 
   const nearest = useMemo(() => {
     let best: Spot | null = null;
@@ -110,6 +115,21 @@ export default function MapScreen() {
   const routeSpot = spots.find((s) => s.id === activeRouteId) ?? null;
   const selected = routeSpot ?? filtered.find((s) => s.id === selectedId) ?? nearest;
 
+  useEffect(() => {
+    if (!mapReady || routeSpot) return;
+    const coords = useRoveStore.getState().spots
+      .filter((spot) => spot.city === city)
+      .map(({ latitude, longitude }) => ({ latitude, longitude }));
+    if (coords.length > 1) {
+      mapRef.current?.fitToCoordinates(coords, {
+        edgePadding: { top: insets.top + 200, right: 52, bottom: 280, left: 52 },
+        animated: true,
+      });
+    } else {
+      mapRef.current?.animateCamera({ center: CITY_REGIONS[city], pitch: 50, altitude: 1400, zoom: 16 }, { duration: 450 });
+    }
+  }, [city, insets.top, mapReady, routeSpot]);
+
   const flyTo = useCallback((spot: Spot, tight = false) => {
     mapRef.current?.animateCamera(
       {
@@ -125,10 +145,24 @@ export default function MapScreen() {
   const frameRoute = useCallback(() => {
     if (!routeSpot) return;
     mapRef.current?.fitToCoordinates(
-      [anchor.coord, { latitude: routeSpot.latitude, longitude: routeSpot.longitude }],
+      [routeOrigin.current, { latitude: routeSpot.latitude, longitude: routeSpot.longitude }],
       { edgePadding: { top: insets.top + space.sm + 110, right: 56, bottom: 260, left: 56 }, animated: true },
     );
-  }, [routeSpot, anchor, insets.top]);
+  }, [routeSpot, insets.top]);
+
+  useEffect(() => {
+    if (!activeRouteId) { routeOrigin.current = useRoveStore.getState().userLocation ?? CITY_REGIONS[city]; setRouteCoordinates([]); return; }
+    routeOrigin.current = useRoveStore.getState().userLocation ?? CITY_REGIONS[city];
+  }, [activeRouteId, city]);
+
+  useEffect(() => {
+    if (!routeSpot) { setRouteCoordinates([]); return; }
+    let cancelled = false;
+    const from = routeOrigin.current;
+    const to = { latitude: routeSpot.latitude, longitude: routeSpot.longitude };
+    void getWalkingRoute(from, to).then((coords) => { if (!cancelled) setRouteCoordinates(coords); });
+    return () => { cancelled = true; };
+  }, [routeSpot]);
 
   useEffect(() => {
     if (mapReady && routeSpot) {
@@ -143,13 +177,14 @@ export default function MapScreen() {
     handledNonce.current = focusRequest.nonce;
     const spot = spots.find((s) => s.id === focusRequest.spotId);
     if (!spot) return;
+    if (spot.city in CITY_REGIONS) setCity(spot.city as keyof typeof CITY_REGIONS);
     setFilters(NO_FILTERS);
     setQuery('');
     setCollectionFilter(null);
     setSelectedId(spot.id);
     const t = setTimeout(() => flyTo(spot, true), mapReady ? 150 : 600);
     return () => clearTimeout(t);
-  }, [focusRequest, spots, mapReady, flyTo, setCollectionFilter]);
+  }, [focusRequest, spots, mapReady, flyTo, setCollectionFilter, setCity]);
 
   // "View on Map" from a list fits that list's pins.
   useEffect(() => {
@@ -249,9 +284,10 @@ export default function MapScreen() {
             strokeWidth={1}
           />
         )}
+        {selected && <Circle center={{ latitude: selected.latitude, longitude: selected.longitude }} radius={90} strokeColor="rgba(124,196,255,0.55)" fillColor="rgba(124,196,255,0.1)" strokeWidth={1} />}
         {selected && (
           <Polyline
-            coordinates={[anchor.coord, { latitude: selected.latitude, longitude: selected.longitude }]}
+            coordinates={activeRouteId && routeCoordinates.length ? routeCoordinates : [anchor.coord, { latitude: selected.latitude, longitude: selected.longitude }]}
             strokeColor={colors.accent}
             strokeWidth={activeRouteId ? 5 : 3}
             lineCap="round"
@@ -295,6 +331,10 @@ export default function MapScreen() {
             <Ionicons name="person-circle-outline" size={28} color={colors.textPrimary} />
           </Pressable>
         </GlassSurface>
+
+        <View style={styles.citySwitch}>
+          {(['Singapore', 'Tokyo'] as const).map((option) => <GlassPill key={option} label={option} active={city === option} onPress={() => { setCity(option); setSelectedId(null); setCollectionFilter(null); }} />)}
+        </View>
 
         <ScrollView
           horizontal
@@ -423,13 +463,7 @@ function PreviewCard({ spot, distance }: { spot: Spot; distance: number }) {
             <Text style={[styles.ratingText, styles.tabular]}>{spot.rating.toFixed(1)}</Text>
           </View>
         </View>
-        <GlassButton
-          size={44}
-          haptic="none"
-          accessibilityLabel="Open details"
-          onPress={() => router.push(`/spot/${spot.id}`)}
-          icon={<Ionicons name="chevron-forward" size={20} color={colors.textPrimary} />}
-        />
+        <Ionicons name="chevron-forward" size={20} color={colors.textPrimary} />
       </GlassSurface>
     </Pressable>
   );
@@ -463,6 +497,7 @@ const styles = StyleSheet.create({
   input: { flex: 1, minWidth: 0, color: colors.textPrimary, fontSize: 16, paddingVertical: 0 },
   pillScroll: { marginTop: space.sm, flexGrow: 0 },
   pills: { paddingHorizontal: space.md, paddingVertical: space.sm, gap: space.sm },
+  citySwitch: { flexDirection: 'row', gap: space.sm, paddingHorizontal: space.md, paddingTop: 2 },
   previewWrap: { position: 'absolute', left: space.md, right: space.md },
   preview: { minWidth: 0, flexDirection: 'row', alignItems: 'center', padding: 12, gap: 16 },
   routeCard: { padding: space.md, gap: 10 },

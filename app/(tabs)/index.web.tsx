@@ -1,13 +1,15 @@
+/* eslint-disable react-hooks/set-state-in-effect -- Explicit focus requests synchronize selected spot state after modal imports. */
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import * as Location from 'expo-location';
 import { router } from 'expo-router';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTabBarOffset } from '../../components/FloatingTabBar';
 import { GlassButton, GlassPill, GlassSurface } from '../../components/GlassSurface';
+import { CITY_REGIONS } from '../../data/seed';
 import { useUserLocation } from '../../services/useUserLocation';
 import { useRoveStore } from '../../store/useRoveStore';
 import { colors, glass, layout, radii, space, type } from '../../theme/tokens';
@@ -43,7 +45,10 @@ export default function MapWebScreen() {
   const spots = useRoveStore((s) => s.spots);
   const collections = useRoveStore((s) => s.collections);
   const prefs = useRoveStore((s) => s.prefs);
+  const city = useRoveStore((s) => s.city);
+  const setCity = useRoveStore((s) => s.setCity);
   const loc = useRoveStore((s) => s.userLocation);
+  const focusRequest = useRoveStore((s) => s.focusRequest);
   const activeRouteId = useRoveStore((s) => s.activeRouteId);
   const setActiveRoute = useRoveStore((s) => s.setActiveRoute);
   const collectionFilter = useRoveStore((s) => s.collectionFilter);
@@ -55,13 +60,28 @@ export default function MapWebScreen() {
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [nearbyOnly, setNearbyOnly] = useState(false);
   const [scanning, setScanning] = useState(false);
+  const handledNonce = useRef<number | null>(null);
 
-  const anchor = useMemo(() => resolveAnchor(loc).coord, [loc]);
+  useEffect(() => {
+    if (!focusRequest || handledNonce.current === focusRequest.nonce) return;
+    handledNonce.current = focusRequest.nonce;
+    const spot = spots.find((s) => s.id === focusRequest.spotId);
+    if (!spot) return;
+    if (spot.city in CITY_REGIONS) setCity(spot.city as keyof typeof CITY_REGIONS);
+    setFilters(NO_FILTERS);
+    setQuery('');
+    setNearbyOnly(false);
+    setCollectionFilter(null);
+    setSelectedId(spot.id);
+  }, [focusRequest, spots, setCity, setCollectionFilter]);
+
+  const anchor = useMemo(() => resolveAnchor(null, city).coord, [city]);
 
   const filtered = useMemo(() => {
     const now = new Date();
     const q = query.trim().toLowerCase();
     return spots.filter((s) => {
+      if (s.city !== city && s.id !== selectedId && s.id !== activeRouteId && !collectionFilter) return false;
       if (nearbyOnly && loc && distanceMeters(loc, s) > 2000) return false;
       if (collectionFilter && !s.collections.includes(collectionFilter)) return false;
       if (filters.open && !isOpen(s, now)) return false;
@@ -70,7 +90,7 @@ export default function MapWebScreen() {
       if (q && !`${s.name} ${s.cuisine} ${s.note}`.toLowerCase().includes(q)) return false;
       return true;
     });
-  }, [spots, filters, query, collectionFilter, nearbyOnly, loc]);
+  }, [spots, filters, query, collectionFilter, nearbyOnly, loc, city, selectedId, activeRouteId]);
 
   const routeSpot = spots.find((s) => s.id === activeRouteId) ?? null;
   const selected = routeSpot ?? filtered.find((s) => s.id === selectedId) ?? filtered[0] ?? null;
@@ -132,6 +152,10 @@ export default function MapWebScreen() {
 
         <View style={styles.you}>
           <View style={styles.youDot} />
+        </View>
+
+        <View style={styles.citySwitch}>
+          {(['Singapore', 'Tokyo'] as const).map((option) => <GlassPill key={option} label={option} active={city === option} onPress={() => { setCity(option); setSelectedId(null); setCollectionFilter(null); }} />)}
         </View>
 
         {filtered.map((s) => {
@@ -281,10 +305,7 @@ export default function MapWebScreen() {
               </Text>
             </GlassSurface>
           ) : selected ? (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.push(`/spot/${selected.id}`)}
-            >
+            <Pressable accessibilityRole="button" accessibilityLabel={`${selected.name}, open details`} onPress={() => router.push(`/spot/${selected.id}`)}>
               <GlassSurface radius={radii.lg} style={styles.preview}>
                 <Image
                   source={{ uri: selected.photo }}
@@ -308,13 +329,7 @@ export default function MapWebScreen() {
                     </Text>
                   </View>
                 </View>
-                <GlassButton
-                  size={44}
-                  haptic="none"
-                  accessibilityLabel="Open details"
-                  onPress={() => router.push(`/spot/${selected.id}`)}
-                  icon={<Ionicons name="chevron-forward" size={20} color={colors.textPrimary} />}
-                />
+                <Ionicons name="chevron-forward" size={20} color={colors.textPrimary} />
               </GlassSurface>
             </Pressable>
           ) : (
@@ -453,6 +468,7 @@ const styles = StyleSheet.create({
   input: { flex: 1, minWidth: 0, color: colors.textPrimary, ...type.callout, paddingVertical: 0 },
   pillScroll: { marginTop: space.sm, flexGrow: 0 },
   pills: { paddingHorizontal: space.md, paddingVertical: space.sm, gap: space.sm },
+  citySwitch: { flexDirection: 'row', gap: space.sm, paddingHorizontal: space.md, paddingTop: 2 },
   bottomWrap: { position: 'absolute', left: space.md, right: space.md, alignItems: 'center' },
   bottomCenter: { width: '100%', maxWidth: layout.maxContentWidth },
   preview: { flexDirection: 'row', alignItems: 'center', padding: 12, gap: space.md },

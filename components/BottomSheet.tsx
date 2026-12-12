@@ -24,7 +24,7 @@ interface BottomSheetProps {
   fullHeight?: boolean;
   /** Wrap content in a safe ScrollView so compact phones never clip (default true). */
   scrollable?: boolean;
-  children: (close: () => void) => ReactNode;
+  children: (close: (onDone?: () => void) => void) => ReactNode;
 }
 
 /**
@@ -43,14 +43,16 @@ export function BottomSheet({
   const translateY = useSharedValue(H);
   const startY = useSharedValue(0);
   const keyboard = useAnimatedKeyboard();
-
   useEffect(() => {
     translateY.value = withSpring(0, sheetSpring);
   }, [translateY]);
 
-  const close = React.useCallback(() => {
+  const close = React.useCallback((onDone?: () => void) => {
     translateY.value = withSpring(H, { ...spring, overshootClamping: true }, (finished) => {
-      if (finished) scheduleOnRN(onClose);
+      if (finished) scheduleOnRN(() => {
+        onClose();
+        if (onDone) setTimeout(onDone, 0);
+      });
     });
   }, [H, onClose, translateY]);
 
@@ -69,7 +71,9 @@ export function BottomSheet({
           H,
           { ...spring, overshootClamping: true, velocity: e.velocityY },
           (finished) => {
-            if (finished) scheduleOnRN(onClose);
+            if (finished) scheduleOnRN(() => {
+              onClose();
+            });
           },
         );
       } else {

@@ -4,14 +4,19 @@ const u = (id: string, w = 900) =>
   `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&q=80`;
 
 export const SEED_COLLECTIONS: Collection[] = [
+  { id: 'singapore-gems', name: 'Singapore Gems', cover: u('1554118811-1e0d58224f24'), friends: 0 },
   { id: 'late-night-eats', name: 'Late Night Eats', cover: u('1528360983277-13d401cdc186'), friends: 0 },
   { id: 'tokyo-2027', name: 'Tokyo 2027', cover: u('1540959733332-eab4deabeeaf'), friends: 3 },
   { id: 'hidden-coffee', name: 'Hidden Coffee', cover: u('1554118811-1e0d58224f24'), friends: 0 },
   { id: 'date-spots', name: 'Date Spots', cover: u('1414235077428-338989a2e8c0'), friends: 1 },
 ];
 
-/** Reference city: Shibuya / Ebisu / Daikanyama, Tokyo. */
-export const DEFAULT_REGION = { latitude: 35.6595, longitude: 139.7005 };
+/** Default demo city: Singapore. */
+export const DEFAULT_REGION = { latitude: 1.2903, longitude: 103.8519 };
+export const CITY_REGIONS = {
+  Singapore: { latitude: 1.2903, longitude: 103.8519 },
+  Tokyo: { latitude: 35.6595, longitude: 139.7005 },
+} as const;
 
 export const SEED_SPOTS: Spot[] = [
   {
@@ -176,6 +181,19 @@ export const SEED_SPOTS: Spot[] = [
   },
 ];
 
+const singaporeSpots: Spot[] = [
+  { id: 'nylon-coffee-everton', name: 'Nylon Coffee Roasters', category: 'coffee', cuisine: 'Specialty coffee', price: 1, latitude: 1.2778, longitude: 103.8394, city: 'Singapore', photo: u('1554118811-1e0d58224f24'), rating: 4.7, opensAt: 9, closesAt: 17, source: 'maps', note: 'Small specialty roaster at Everton Park.', collections: ['singapore-gems', 'hidden-coffee'], savedBy: [], visited: false, savedAt: 20 },
+  { id: 'apartment-coffee', name: 'Apartment Coffee', category: 'coffee', cuisine: 'Specialty coffee', price: 2, latitude: 1.2835, longitude: 103.8437, city: 'Singapore', photo: u('1495474472287-4d71bcdd2085'), rating: 4.6, opensAt: 9, closesAt: 18, source: 'maps', note: 'Coffee bar tucked inside a shophouse.', collections: ['singapore-gems', 'hidden-coffee'], savedBy: [], visited: false, savedAt: 21 },
+  { id: 'jigger-and-pony', name: 'Jigger & Pony', category: 'bar', cuisine: 'Cocktail bar', price: 3, latitude: 1.2907, longitude: 103.8502, city: 'Singapore', photo: u('1470337458703-46ad1756a187'), rating: 4.8, opensAt: 18, closesAt: 26, source: 'maps', note: 'Creative cocktails and warm service.', collections: ['singapore-gems', 'date-spots'], savedBy: [], visited: false, savedAt: 22 },
+  { id: 'maxwell-tian-tian', name: 'Maxwell Tian Tian', category: 'food', cuisine: 'Hainanese chicken rice', price: 1, latitude: 1.2803, longitude: 103.8448, city: 'Singapore', photo: u('1528360983277-13d401cdc186'), rating: 4.4, opensAt: 10, closesAt: 19, source: 'maps', note: 'Tian Tian at Maxwell Food Centre.', collections: ['singapore-gems', 'late-night-eats'], savedBy: [], visited: false, savedAt: 23 },
+  { id: 'neon-pigeon', name: 'Neon Pigeon', category: 'food', cuisine: 'Japanese izakaya', price: 3, latitude: 1.2808, longitude: 103.8465, city: 'Singapore', photo: u('1579871494447-9811cf80d66c'), rating: 4.5, opensAt: 17, closesAt: 25, source: 'maps', note: 'Modern izakaya in the CBD.', collections: ['singapore-gems', 'late-night-eats'], savedBy: [], visited: false, savedAt: 24 },
+  { id: 'burnt-ends', name: 'Burnt Ends', category: 'food', cuisine: 'Australian barbecue', price: 3, latitude: 1.3052, longitude: 103.8108, city: 'Singapore', photo: u('1414235077428-338989a2e8c0'), rating: 4.7, opensAt: 11, closesAt: 23, source: 'maps', note: 'Open-fire barbecue in Dempsey.', collections: ['singapore-gems', 'date-spots'], savedBy: [], visited: false, savedAt: 25 },
+  { id: 'atlas-bar', name: 'Atlas Bar', category: 'bar', cuisine: 'Art deco cocktail bar', price: 3, latitude: 1.3008, longitude: 103.8592, city: 'Singapore', photo: u('1470337458703-46ad1756a187'), rating: 4.6, opensAt: 12, closesAt: 25, source: 'maps', note: 'Grand art deco bar with a vast gin tower.', collections: ['singapore-gems', 'date-spots'], savedBy: [], visited: false, savedAt: 26 },
+  { id: 'tiong-bahru-bakery', name: 'Tiong Bahru Bakery', category: 'food', cuisine: 'Bakery', price: 2, latitude: 1.2845, longitude: 103.8328, city: 'Singapore', photo: u('1555396273-367ea4eb4db5'), rating: 4.4, opensAt: 8, closesAt: 18, source: 'maps', note: 'Croissants and French-style pastries.', collections: ['singapore-gems'], savedBy: [], visited: false, savedAt: 27 },
+];
+
+SEED_SPOTS.push(...singaporeSpots);
+
 /** Used by the "Paste Demo TikTok Link" chip and for any pasted URL. */
 export const DEMO_TIKTOK_URL = 'https://www.tiktok.com/@eats/video/7482913350118';
 
@@ -187,8 +205,8 @@ export const IMPORT_TEMPLATES = [
     price: 1 as const,
     photo: u('1554118811-1e0d58224f24', 500),
     note: 'Try the iced oat hojicha.',
-    latitude: 35.6602,
-    longitude: 139.7021,
+    latitude: 1.2778,
+    longitude: 103.8394,
   },
   {
     name: 'Ichiran Shibuya',
@@ -197,8 +215,8 @@ export const IMPORT_TEMPLATES = [
     price: 2 as const,
     photo: u('1569718212165-3a8278d5f624', 500),
     note: 'Ask for extra firm noodles.',
-    latitude: 35.6612,
-    longitude: 139.7008,
+    latitude: 1.2803,
+    longitude: 103.8448,
   },
   {
     name: 'Bar Trench',
@@ -207,7 +225,7 @@ export const IMPORT_TEMPLATES = [
     price: 3 as const,
     photo: u('1470337458703-46ad1756a187', 500),
     note: 'Order the house vermouth.',
-    latitude: 35.6455,
-    longitude: 139.7098,
+    latitude: 1.2907,
+    longitude: 103.8502,
   },
 ];

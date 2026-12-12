@@ -121,8 +121,7 @@ export function SpotDetailSheet({ spotId, onClose }: { spotId: string; onClose: 
               icon={<Ionicons name="navigate" size={20} color={colors.textPrimary} />}
               onPress={() => {
                 setActiveRoute(spot.id);
-                close();
-                setTimeout(() => router.navigate('/'), 120);
+                close(() => router.navigate('/'));
               }}
             />
             <GlassButton

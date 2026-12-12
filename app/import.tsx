@@ -17,8 +17,14 @@ import {
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { BottomSheet } from '../components/BottomSheet';
 import { GlassButton, GlassPill, GlassSurface } from '../components/GlassSurface';
-import { DEMO_TIKTOK_URL } from '../data/seed';
-import { extractSpot, parseLink, type ExtractedSpot } from '../services/importer';
+import {
+  extractFromLink,
+  fallbackPhotoForCategory,
+  parseLink,
+  searchPlaces,
+  type LinkExtraction,
+  type PlaceCandidate,
+} from '../services/importer';
 import { useRoveStore } from '../store/useRoveStore';
 import { colors, layout, radii, space, type } from '../theme/tokens';
 import { dismissModal } from '../utils/nav';
@@ -26,51 +32,130 @@ import { CATEGORY_LABEL, priceLabel } from '../utils/spots';
 
 export default function ImportScreen() {
   const collections = useRoveStore((s) => s.collections);
+  const userLocation = useRoveStore((s) => s.userLocation);
   const addSpot = useRoveStore((s) => s.addSpot);
   const addCollection = useRoveStore((s) => s.addCollection);
   const requestFocus = useRoveStore((s) => s.requestFocus);
 
   const [url, setUrl] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [draft, setDraft] = useState<ExtractedSpot | null>(null);
+  const [linkBusy, setLinkBusy] = useState(false);
+  const [extraction, setExtraction] = useState<LinkExtraction | null>(null);
+
+  const [placeQuery, setPlaceQuery] = useState('');
+  const [searchBusy, setSearchBusy] = useState(false);
+  const [searchResults, setSearchResults] = useState<PlaceCandidate[]>([]);
+  const [selectedPlace, setSelectedPlace] = useState<PlaceCandidate | null>(null);
+
   const [note, setNote] = useState('');
-  const [selectedLists, setSelectedLists] = useState<string[]>(['hidden-coffee']);
+  const [selectedLists, setSelectedLists] = useState<string[]>([]);
   const [creatingList, setCreatingList] = useState(false);
   const [newListName, setNewListName] = useState('');
 
   const parsed = useMemo(() => parseLink(url), [url]);
-  const reqId = useRef(0);
+  const linkReqId = useRef(0);
+  const searchReqId = useRef(0);
+  const searchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    const ref = reqId;
+    const lRef = linkReqId;
+    const sRef = searchReqId;
+    const tRef = searchTimer;
     return () => {
-      ref.current += 1;
+      lRef.current += 1;
+      sRef.current += 1;
+      if (tRef.current) clearTimeout(tRef.current);
     };
   }, []);
 
+  const pickDefaultLists = (place: PlaceCandidate): string[] => {
+    const ids: string[] = [];
+    const available = new Set(collections.map((c) => c.id));
+    if (place.city.toLowerCase().includes('singapore') && available.has('singapore')) {
+      ids.push('singapore');
+    } else if (place.city.toLowerCase().includes('tokyo') && available.has('tokyo-2027')) {
+      ids.push('tokyo-2027');
+    }
+    if (place.category === 'coffee' && available.has('hidden-coffee')) {
+      ids.push('hidden-coffee');
+    } else if (available.has('late-night-eats')) {
+      ids.push('late-night-eats');
+    }
+    return ids;
+  };
+
+  const selectPlace = (place: PlaceCandidate) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setSelectedPlace(place);
+    setSearchResults([]);
+    setSelectedLists((prev) => (prev.length > 0 ? prev : pickDefaultLists(place)));
+  };
+
   const applyUrl = (next: string) => {
     setUrl(next);
-    const id = ++reqId.current;
-    if (!parseLink(next).valid) {
-      setDraft(null);
-      setBusy(false);
+    const id = ++linkReqId.current;
+    const info = parseLink(next);
+    if (!info.valid) {
+      setExtraction(null);
+      setLinkBusy(false);
       return;
     }
-    setBusy(true);
-    extractSpot(next)
+
+    setLinkBusy(true);
+    setSelectedPlace(null);
+    extractFromLink(next, userLocation)
       .then((res) => {
-        if (reqId.current !== id) return;
-        setDraft(res);
-        setNote(res.note);
-        setSelectedLists([res.category === 'coffee' ? 'hidden-coffee' : 'late-night-eats']);
+        if (linkReqId.current !== id) return;
+        setExtraction(res);
+        if (res.videoTitle && !note.trim()) {
+          setNote(res.videoTitle.replace(/#[a-z0-9_]+/gi, '').replace(/\s+/g, ' ').trim().slice(0, 120));
+        }
+        if (res.matchedPlace) {
+          setSelectedPlace(res.matchedPlace);
+          setSelectedLists(pickDefaultLists(res.matchedPlace));
+          setPlaceQuery(res.matchedPlace.name);
+          setSearchResults([]);
+        } else {
+          setPlaceQuery(res.detectedQuery);
+          setSearchResults(res.suggestions);
+        }
       })
       .finally(() => {
-        if (reqId.current === id) setBusy(false);
+        if (linkReqId.current === id) setLinkBusy(false);
       });
   };
 
+  const runPlaceSearch = (next: string) => {
+    setPlaceQuery(next);
+    if (selectedPlace && next.trim() !== selectedPlace.name) {
+      setSelectedPlace(null);
+    }
+    if (searchTimer.current) clearTimeout(searchTimer.current);
+
+    const trimmed = next.trim();
+    const id = ++searchReqId.current;
+    if (trimmed.length < 2) {
+      setSearchResults(extraction?.suggestions ?? []);
+      setSearchBusy(false);
+      return;
+    }
+
+    setSearchBusy(true);
+    searchTimer.current = setTimeout(() => {
+      searchPlaces(trimmed, userLocation, 5)
+        .then((results) => {
+          if (searchReqId.current !== id) return;
+          setSearchResults(results);
+        })
+        .finally(() => {
+          if (searchReqId.current === id) setSearchBusy(false);
+        });
+    }, 260);
+  };
+
   const close = () => {
-    reqId.current += 1;
+    linkReqId.current += 1;
+    searchReqId.current += 1;
+    if (searchTimer.current) clearTimeout(searchTimer.current);
     Keyboard.dismiss();
     dismissModal();
   };
@@ -100,15 +185,28 @@ export default function ImportScreen() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
   };
 
-  const saveToMap = () => {
-    if (!draft) return;
+  const saveToMap = (closeSheet: (onDone?: () => void) => void) => {
+    if (!selectedPlace) return;
+    const source = extraction?.source ?? (parsed.valid ? parsed.source : 'maps');
+    const photo = extraction?.thumbnailUrl || fallbackPhotoForCategory(selectedPlace.category);
+    const cleanedNote =
+      note.trim() ||
+      (extraction?.authorName ? `Saved from ${extraction.authorName}` : selectedPlace.address);
+
     const res = addSpot({
-      ...draft,
-      note: note.trim() || draft.note,
-      city: 'Tokyo',
-      rating: 4.8,
-      opensAt: 8,
-      closesAt: 23,
+      name: selectedPlace.name,
+      category: selectedPlace.category,
+      cuisine: selectedPlace.cuisine,
+      price: selectedPlace.price,
+      latitude: selectedPlace.latitude,
+      longitude: selectedPlace.longitude,
+      city: selectedPlace.city,
+      photo,
+      rating: 4.7,
+      opensAt: selectedPlace.category === 'bar' ? 17 : selectedPlace.category === 'coffee' ? 8 : 11,
+      closesAt: selectedPlace.category === 'bar' ? 25 : selectedPlace.category === 'coffee' ? 18 : 22,
+      source,
+      note: cleanedNote,
       collections: selectedLists,
       savedBy: [],
       visited: false,
@@ -116,9 +214,12 @@ export default function ImportScreen() {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     Keyboard.dismiss();
     requestFocus(res.id);
-    dismissModal();
-    router.navigate('/');
+    closeSheet(() => router.navigate('/'));
   };
+
+  const previewPhoto = selectedPlace
+    ? extraction?.thumbnailUrl || fallbackPhotoForCategory(selectedPlace.category)
+    : null;
 
   return (
     <BottomSheet onClose={close} floating={false}>
@@ -130,11 +231,12 @@ export default function ImportScreen() {
               size={40}
               haptic="none"
               accessibilityLabel="Close"
-              onPress={closeSheet}
+              onPress={() => closeSheet()}
               icon={<Ionicons name="close" size={20} color={colors.textPrimary} />}
             />
           </View>
 
+          {/* Step 1: TikTok / IG / Maps link input */}
           <GlassSurface radius={radii.pill} style={styles.urlBar}>
             <Ionicons name="link-outline" size={18} color={colors.textSecondary} />
             <TextInput
@@ -149,10 +251,17 @@ export default function ImportScreen() {
               style={styles.urlInput}
               selectionColor={colors.accent}
             />
-            {parsed.valid ? (
-              <View style={styles.validBadge}>
+            {linkBusy ? (
+              <ActivityIndicator size="small" color={colors.accent} />
+            ) : parsed.valid ? (
+              <Pressable
+                hitSlop={8}
+                accessibilityLabel="Clear link"
+                onPress={() => applyUrl('')}
+                style={styles.validBadge}
+              >
                 <Ionicons name="checkmark" size={14} color={colors.textPrimary} />
-              </View>
+              </Pressable>
             ) : (
               <Pressable hitSlop={8} onPress={pasteFromClipboard}>
                 <Text style={styles.pasteBtn}>Paste</Text>
@@ -160,40 +269,141 @@ export default function ImportScreen() {
             )}
           </GlassSurface>
 
-          {!parsed.valid && (
-            <View style={styles.demoRow}>
-              <GlassPill
-                label="Paste Demo TikTok Link"
-                height={36}
-                icon={<Ionicons name="logo-tiktok" size={14} color={colors.accent} />}
-                onPress={() => applyUrl(DEMO_TIKTOK_URL)}
-              />
-            </View>
-          )}
-
-          {busy && (
-            <View style={styles.loadingBox}>
-              <ActivityIndicator size="small" color={colors.accent} />
-              <Text style={styles.loadingText}>Extracting place details...</Text>
-            </View>
-          )}
-
-          {draft && !busy && (
-            <Animated.View entering={FadeIn.duration(180)} style={styles.extracted}>
-              <GlassSurface radius={radii.lg} style={styles.previewCard}>
-                <View style={styles.previewTop}>
+          {/* Real video metadata card when a link was read */}
+          {extraction && !linkBusy && (
+            <Animated.View entering={FadeIn.duration(180)} style={styles.metaCardWrap}>
+              <GlassSurface variant="dark" radius={radii.md} style={styles.metaCard}>
+                {extraction.thumbnailUrl ? (
                   <Image
-                    source={{ uri: draft.photo }}
-                    style={styles.thumb}
+                    source={{ uri: extraction.thumbnailUrl }}
+                    style={styles.videoThumb}
                     contentFit="cover"
                     cachePolicy="memory-disk"
                   />
-                  <View style={styles.previewInfo}>
-                    <Text style={styles.spotName} numberOfLines={1}>
-                      {draft.name}
+                ) : (
+                  <View style={styles.videoIconBox}>
+                    <Ionicons
+                      name={
+                        extraction.source === 'tiktok'
+                          ? 'logo-tiktok'
+                          : extraction.source === 'instagram'
+                            ? 'logo-instagram'
+                            : 'map-outline'
+                      }
+                      size={18}
+                      color={colors.accent}
+                    />
+                  </View>
+                )}
+                <View style={styles.metaInfo}>
+                  {extraction.videoTitle ? (
+                    <Text style={styles.metaTitle} numberOfLines={2}>
+                      {extraction.videoTitle}
                     </Text>
+                  ) : null}
+                  <Text style={styles.metaStatus} numberOfLines={2}>
+                    {extraction.authorName ? `@${extraction.authorName} · ` : ''}
+                    {extraction.statusNote}
+                  </Text>
+                </View>
+              </GlassSurface>
+            </Animated.View>
+          )}
+
+          {/* Step 2: Live real-place search (used when video has no exact tag or to search directly) */}
+          {!selectedPlace && (
+            <View style={styles.searchSection}>
+              <Text style={styles.sectionLabel}>
+                {extraction ? 'CONFIRM REAL PLACE' : 'OR SEARCH A PLACE DIRECTLY'}
+              </Text>
+              <GlassSurface radius={radii.md} style={styles.placeSearchBar}>
+                <Ionicons name="search" size={17} color={colors.textSecondary} />
+                <TextInput
+                  value={placeQuery}
+                  onChangeText={runPlaceSearch}
+                  placeholder="Search cafe, bar, or restaurant (e.g. Nylon Coffee)"
+                  placeholderTextColor={colors.textTertiary}
+                  autoCorrect={false}
+                  returnKeyType="search"
+                  style={styles.urlInput}
+                  selectionColor={colors.accent}
+                />
+                {searchBusy ? (
+                  <ActivityIndicator size="small" color={colors.accent} />
+                ) : placeQuery.length > 0 ? (
+                  <Pressable hitSlop={8} onPress={() => runPlaceSearch('')}>
+                    <Ionicons name="close-circle" size={18} color={colors.textTertiary} />
+                  </Pressable>
+                ) : null}
+              </GlassSurface>
+
+              {searchResults.length > 0 ? (
+                <GlassSurface radius={radii.md} style={styles.resultsCard}>
+                  {searchResults.map((place, idx) => (
+                    <React.Fragment key={place.id}>
+                      {idx > 0 && <View style={styles.divider} />}
+                      <Pressable
+                        accessibilityRole="button"
+                        onPress={() => selectPlace(place)}
+                        style={styles.resultRow}
+                      >
+                        <View style={styles.resultPin}>
+                          <Ionicons name="location-outline" size={16} color={colors.accent} />
+                        </View>
+                        <View style={styles.resultCopy}>
+                          <Text style={styles.resultName} numberOfLines={1}>
+                            {place.name}
+                          </Text>
+                          <Text style={styles.resultAddress} numberOfLines={1}>
+                            {place.address}
+                          </Text>
+                        </View>
+                        <Text style={styles.resultTag}>{CATEGORY_LABEL[place.category]}</Text>
+                      </Pressable>
+                    </React.Fragment>
+                  ))}
+                </GlassSurface>
+              ) : placeQuery.trim().length >= 2 && !searchBusy ? (
+                <Text style={styles.noMatchText}>
+                  No matching place found — try adding the street or city name.
+                </Text>
+              ) : null}
+            </View>
+          )}
+
+          {/* Step 3: Confirmed real place preview + note + list picker */}
+          {selectedPlace && (
+            <Animated.View entering={FadeIn.duration(180)} style={styles.extracted}>
+              <GlassSurface radius={radii.lg} style={styles.previewCard}>
+                <View style={styles.previewTop}>
+                  {previewPhoto ? (
+                    <Image
+                      source={{ uri: previewPhoto }}
+                      style={styles.thumb}
+                      contentFit="cover"
+                      cachePolicy="memory-disk"
+                    />
+                  ) : null}
+                  <View style={styles.previewInfo}>
+                    <View style={styles.previewNameRow}>
+                      <Text style={styles.spotName} numberOfLines={1}>
+                        {selectedPlace.name}
+                      </Text>
+                      <Pressable
+                        hitSlop={8}
+                        onPress={() => {
+                          setSelectedPlace(null);
+                          runPlaceSearch(selectedPlace.name);
+                        }}
+                      >
+                        <Text style={styles.changeBtn}>Change</Text>
+                      </Pressable>
+                    </View>
                     <Text style={styles.spotMeta} numberOfLines={1}>
-                      {CATEGORY_LABEL[draft.category]}  {'\u2022'}  {priceLabel(draft.price)}  {'\u2022'}  Extracted from video
+                      {selectedPlace.cuisine} {'\u2022'} {priceLabel(selectedPlace.price)} {'\u2022'} {selectedPlace.city}
+                    </Text>
+                    <Text style={styles.spotAddress} numberOfLines={1}>
+                      {selectedPlace.address}
                     </Text>
                   </View>
                 </View>
@@ -259,8 +469,8 @@ export default function ImportScreen() {
             variant="ice"
             label="Save to Map"
             height={56}
-            disabled={!draft || busy}
-            onPress={saveToMap}
+            disabled={!selectedPlace || linkBusy}
+            onPress={() => saveToMap(closeSheet)}
             style={styles.saveBtn}
           />
         </View>
@@ -292,6 +502,7 @@ const styles = StyleSheet.create({
   },
   urlInput: {
     flex: 1,
+    minWidth: 0,
     color: colors.textPrimary,
     ...type.subhead,
     paddingVertical: 0,
@@ -309,18 +520,99 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  demoRow: {
+  metaCardWrap: {
     marginTop: space.sm + 4,
+  },
+  metaCard: {
+    padding: space.sm + 4,
     flexDirection: 'row',
-  },
-  loadingBox: {
-    paddingVertical: space.xl,
     alignItems: 'center',
-    gap: space.sm,
+    gap: space.sm + 4,
   },
-  loadingText: {
-    color: colors.textSecondary,
+  videoThumb: {
+    width: 48,
+    height: 48,
+    borderRadius: radii.sm,
+    backgroundColor: colors.surface,
+  },
+  videoIconBox: {
+    width: 40,
+    height: 40,
+    borderRadius: radii.sm,
+    backgroundColor: colors.accentSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  metaInfo: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  metaTitle: {
+    color: colors.textPrimary,
     ...type.subhead,
+    fontWeight: '600',
+  },
+  metaStatus: {
+    color: colors.textSecondary,
+    ...type.caption,
+  },
+  searchSection: {
+    marginTop: space.md,
+  },
+  placeSearchBar: {
+    height: 48,
+    paddingHorizontal: space.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm + 2,
+  },
+  resultsCard: {
+    marginTop: space.sm,
+    paddingHorizontal: space.sm + 4,
+  },
+  resultRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm + 2,
+    paddingVertical: space.sm + 4,
+  },
+  resultPin: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: colors.accentSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  resultCopy: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  resultName: {
+    color: colors.textPrimary,
+    ...type.subhead,
+    fontWeight: '600',
+  },
+  resultAddress: {
+    color: colors.textSecondary,
+    ...type.caption,
+  },
+  resultTag: {
+    color: colors.textTertiary,
+    ...type.caption,
+  },
+  divider: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: colors.hairline,
+    marginLeft: 40,
+  },
+  noMatchText: {
+    color: colors.textTertiary,
+    ...type.caption,
+    marginTop: space.sm,
+    marginLeft: space.xs,
   },
   extracted: {
     marginTop: space.md,
@@ -342,15 +634,33 @@ const styles = StyleSheet.create({
   },
   previewInfo: {
     flex: 1,
-    gap: 4,
+    minWidth: 0,
+    gap: 2,
+  },
+  previewNameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: space.sm,
   },
   spotName: {
+    flex: 1,
+    minWidth: 0,
     color: colors.textPrimary,
     ...type.headline,
+  },
+  changeBtn: {
+    color: colors.accent,
+    ...type.caption,
+    fontWeight: '600',
   },
   spotMeta: {
     color: colors.textSecondary,
     ...type.subhead,
+  },
+  spotAddress: {
+    color: colors.textTertiary,
+    ...type.caption,
   },
   noteInputWrap: {
     height: 42,
@@ -365,6 +675,7 @@ const styles = StyleSheet.create({
   },
   noteInput: {
     flex: 1,
+    minWidth: 0,
     color: colors.textPrimary,
     ...type.subhead,
     paddingVertical: 0,
@@ -372,7 +683,7 @@ const styles = StyleSheet.create({
   sectionLabel: {
     color: colors.textTertiary,
     ...type.overline,
-    marginTop: space.lg,
+    marginTop: space.md,
     marginBottom: space.sm,
   },
   listChips: {
@@ -389,6 +700,7 @@ const styles = StyleSheet.create({
   },
   newListInput: {
     flex: 1,
+    minWidth: 0,
     color: colors.textPrimary,
     ...type.subhead,
     paddingVertical: 0,

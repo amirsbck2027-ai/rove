@@ -1,4 +1,4 @@
-import { DEFAULT_REGION } from '../data/seed';
+import { CITY_REGIONS } from '../data/seed';
 import type { PriceTier, Spot } from '../types';
 
 export interface Coord {
@@ -69,9 +69,9 @@ export const SOURCE_LABEL = {
 export const CATEGORY_LABEL = { food: 'Food', coffee: 'Coffee', bar: 'Bars' } as const;
 
 /** Use actual GPS whenever available. The fixed Tokyo anchor is only for the demo before permission. */
-export function resolveAnchor(userLocation: Coord | null): { coord: Coord; isReal: boolean } {
+export function resolveAnchor(userLocation: Coord | null, city: keyof typeof CITY_REGIONS = 'Singapore'): { coord: Coord; isReal: boolean } {
   if (userLocation) return { coord: userLocation, isReal: true };
-  return { coord: DEFAULT_REGION, isReal: false };
+  return { coord: CITY_REGIONS[city], isReal: false };
 }
 
 export function hashString(input: string): number {

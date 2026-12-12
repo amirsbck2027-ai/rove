@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import { SEED_COLLECTIONS, SEED_SPOTS } from '../data/seed';
+import { CITY_REGIONS, SEED_COLLECTIONS, SEED_SPOTS } from '../data/seed';
 import type { Collection, MapsApp, Spot } from '../types';
 import type { Coord } from '../utils/spots';
 
@@ -37,6 +37,7 @@ interface RoveState {
   focusRequest: FocusRequest | null;
   collectionFilter: string | null;
   activeRouteId: string | null;
+  city: keyof typeof CITY_REGIONS;
 
   completeOnboarding: (mode: 'apple' | 'guest') => void;
   resetOnboarding: () => void;
@@ -51,6 +52,7 @@ interface RoveState {
   requestFocus: (spotId: string) => void;
   setCollectionFilter: (id: string | null) => void;
   setActiveRoute: (id: string | null) => void;
+  setCity: (city: keyof typeof CITY_REGIONS) => void;
 }
 
 const slug = (s: string) =>
@@ -74,6 +76,7 @@ export const useRoveStore = create<RoveState>()(
       focusRequest: null,
       collectionFilter: null,
       activeRouteId: null,
+      city: 'Singapore',
 
       completeOnboarding: (mode) =>
         set({
@@ -131,10 +134,26 @@ export const useRoveStore = create<RoveState>()(
       requestFocus: (spotId) => set({ focusRequest: { spotId, nonce: Date.now() } }),
       setCollectionFilter: (id) => set({ collectionFilter: id }),
       setActiveRoute: (id) => set({ activeRouteId: id }),
+      setCity: (city) => set({ city, userLocation: null }),
     }),
     {
       name: 'rove-store-v1',
       storage: createJSONStorage(() => AsyncStorage),
+      version: 2,
+      migrate: (persisted, version) => {
+        const state = (persisted ?? {}) as Partial<RoveState>;
+        if (version < 2) {
+          const spotIds = new Set((state.spots ?? []).map((spot) => spot.id));
+          const collectionIds = new Set((state.collections ?? []).map((collection) => collection.id));
+          return {
+            ...state,
+            spots: [...(state.spots ?? []), ...SEED_SPOTS.filter((spot) => !spotIds.has(spot.id))],
+            collections: [...(state.collections ?? []), ...SEED_COLLECTIONS.filter((collection) => !collectionIds.has(collection.id))],
+            city: state.city ?? 'Singapore',
+          } as RoveState;
+        }
+        return state as RoveState;
+      },
       partialize: (s) => ({
         spots: s.spots,
         collections: s.collections,
@@ -143,6 +162,7 @@ export const useRoveStore = create<RoveState>()(
         prefs: s.prefs,
         isPro: s.isPro,
         shortlist: s.shortlist,
+        city: s.city,
       }),
       onRehydrateStorage: () => () => {
         useRoveStore.setState({ hydrated: true });

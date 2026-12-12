@@ -40,8 +40,8 @@ export default function RootLayout() {
             <Stack.Screen name="onboarding" />
           </Stack.Protected>
           <Stack.Protected guard={hasOnboarded}>
-            <Stack.Screen name="(tabs)" />
-            <Stack.Screen name="list/[id]" options={{ animation: 'slide_from_right' }} />
+            <Stack.Screen name="(tabs)" options={{ presentation: 'card' }} />
+            <Stack.Screen name="list/[id]" options={{ presentation: 'card', animation: 'slide_from_right' }} />
             <Stack.Screen name="import" options={modal} />
             <Stack.Screen name="spot/[id]" options={modal} />
             <Stack.Screen name="paywall" options={modal} />

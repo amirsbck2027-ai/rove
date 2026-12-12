@@ -4,7 +4,6 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { colors, glass, type } from '../theme/tokens';
 import type { Category } from '../types';
-import { PulseRings } from './PulseRings';
 
 const CATEGORY_ICON: Record<Category, keyof typeof Ionicons.glyphMap> = {
   food: 'restaurant',
@@ -23,7 +22,6 @@ export function MapPin({ category, active = false, label }: Props) {
   if (!active) return <PinShape size={34} category={category} />;
   return (
     <View style={styles.activeBox}>
-      <PulseRings size={120} color="rgba(124,196,255,0.72)" style={styles.rings} />
       <View style={styles.activePin}>
         <PinShape size={40} category={category} active />
       </View>
@@ -74,12 +72,11 @@ function PinShape({ size, category, active }: { size: number; category: Category
   );
 }
 
-export const ACTIVE_PIN = { width: 260, height: 120, anchor: { x: 0.5, y: 0.5 } } as const;
+export const ACTIVE_PIN = { width: 140, height: 56, anchor: { x: 0.5, y: 0.5 } } as const;
 export const INACTIVE_PIN = { width: 49, height: 54, anchor: { x: 0.5, y: 0.93 } } as const;
 
 const styles = StyleSheet.create({
   activeBox: { width: ACTIVE_PIN.width, height: ACTIVE_PIN.height, alignItems: 'center' },
-  rings: { position: 'absolute', top: 0, left: (ACTIVE_PIN.width - 120) / 2 },
   activePin: { position: 'absolute', top: 1, alignItems: 'center' },
   iconWrap: { alignItems: 'center', justifyContent: 'center', paddingBottom: 4 },
   label: {
