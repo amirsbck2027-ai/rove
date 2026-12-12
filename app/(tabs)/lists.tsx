@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
@@ -11,6 +10,7 @@ import { GlassPill, GlassSurface } from '../../components/GlassSurface';
 import { ScreenBackground, ScreenHeader } from '../../components/ScreenBackground';
 import { selectCollectionCover, useRoveStore } from '../../store/useRoveStore';
 import { colors, glass, layout, radii, space, type } from '../../theme/tokens';
+import { lightImpact } from '../../utils/haptics';
 
 export default function ListsScreen() {
   const insets = useSafeAreaInsets();
@@ -67,7 +67,7 @@ export default function ListsScreen() {
             accessibilityRole="button"
             accessibilityLabel="Paste TikTok or IG link to save a spot"
             onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              lightImpact();
               router.push('/import');
             }}
             style={styles.importPressable}
@@ -94,7 +94,7 @@ export default function ListsScreen() {
                   accessibilityLabel={`${c.name}, ${count} spots`}
                   style={[styles.card, { width: cardW }]}
                   onPress={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                    lightImpact();
                     setFilter(c.id);
                     router.push(`/list/${c.id}`);
                   }}

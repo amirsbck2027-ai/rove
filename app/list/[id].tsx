@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -10,6 +9,7 @@ import { GlassButton, GlassSurface } from '../../components/GlassSurface';
 import { ScreenBackground } from '../../components/ScreenBackground';
 import { selectCollectionCover, useRoveStore } from '../../store/useRoveStore';
 import { colors, glass, layout, radii, space, type } from '../../theme/tokens';
+import { lightImpact } from '../../utils/haptics';
 import { dismissModal } from '../../utils/nav';
 import { openStatus } from '../../utils/spots';
 
@@ -118,7 +118,7 @@ export default function ListDetailScreen() {
                       accessibilityLabel={`${s.name}, view details`}
                       style={styles.row}
                       onPress={() => {
-                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                        lightImpact();
                         router.push(`/spot/${s.id}`);
                       }}
                     >

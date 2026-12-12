@@ -6,6 +6,7 @@ import { colors } from '../../theme/tokens';
 export default function TabsLayout() {
   return (
     <Tabs
+      detachInactiveScreens={false}
       tabBar={(props) => <FloatingTabBar {...props} />}
       screenOptions={{
         headerShown: false,

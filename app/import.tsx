@@ -14,7 +14,6 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
 import { BottomSheet } from '../components/BottomSheet';
 import { GlassButton, GlassPill, GlassSurface } from '../components/GlassSurface';
 import {
@@ -27,6 +26,7 @@ import {
 } from '../services/importer';
 import { useRoveStore } from '../store/useRoveStore';
 import { colors, layout, radii, space, type } from '../theme/tokens';
+import { lightImpact } from '../utils/haptics';
 import { dismissModal } from '../utils/nav';
 import { CATEGORY_LABEL, priceLabel } from '../utils/spots';
 
@@ -84,7 +84,7 @@ export default function ImportScreen() {
   };
 
   const selectPlace = (place: PlaceCandidate) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    lightImpact();
     setSelectedPlace(place);
     setSearchResults([]);
     setSelectedLists((prev) => (prev.length > 0 ? prev : pickDefaultLists(place)));
@@ -161,7 +161,7 @@ export default function ImportScreen() {
   };
 
   const pasteFromClipboard = async () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    lightImpact();
     const text = await Clipboard.getStringAsync();
     if (text.trim()) applyUrl(text.trim());
   };
@@ -182,7 +182,7 @@ export default function ImportScreen() {
     setSelectedLists((prev) => (prev.includes(id) ? prev : [...prev, id]));
     setNewListName('');
     setCreatingList(false);
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    lightImpact();
   };
 
   const saveToMap = (closeSheet: (onDone?: () => void) => void) => {
@@ -211,7 +211,11 @@ export default function ImportScreen() {
       savedBy: [],
       visited: false,
     });
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    try {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    } catch {
+      // Haptics unavailable on device.
+    }
     Keyboard.dismiss();
     requestFocus(res.id);
     closeSheet(() => router.navigate('/'));
@@ -271,7 +275,7 @@ export default function ImportScreen() {
 
           {/* Real video metadata card when a link was read */}
           {extraction && !linkBusy && (
-            <Animated.View entering={FadeIn.duration(180)} style={styles.metaCardWrap}>
+            <View style={styles.metaCardWrap}>
               <GlassSurface variant="dark" radius={radii.md} style={styles.metaCard}>
                 {extraction.thumbnailUrl ? (
                   <Image
@@ -307,7 +311,7 @@ export default function ImportScreen() {
                   </Text>
                 </View>
               </GlassSurface>
-            </Animated.View>
+            </View>
           )}
 
           {/* Step 2: Live real-place search (used when video has no exact tag or to search directly) */}
@@ -373,7 +377,7 @@ export default function ImportScreen() {
 
           {/* Step 3: Confirmed real place preview + note + list picker */}
           {selectedPlace && (
-            <Animated.View entering={FadeIn.duration(180)} style={styles.extracted}>
+            <View style={styles.extracted}>
               <GlassSurface radius={radii.lg} style={styles.previewCard}>
                 <View style={styles.previewTop}>
                   {previewPhoto ? (
@@ -462,7 +466,7 @@ export default function ImportScreen() {
                   </Pressable>
                 </GlassSurface>
               )}
-            </Animated.View>
+            </View>
           )}
 
           <GlassButton

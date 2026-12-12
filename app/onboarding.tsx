@@ -3,7 +3,6 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { GlassButton, GlassSurface } from '../components/GlassSurface';
 import { PulseRings } from '../components/PulseRings';
@@ -72,10 +71,7 @@ export default function OnboardingScreen() {
           </View>
         </View>
 
-        <Animated.View
-          entering={FadeInDown.springify().damping(20).stiffness(220)}
-          style={styles.content}
-        >
+        <View style={styles.content}>
           <View style={styles.brandRow}>
             <GlassSurface variant="ice" radius={radii.md} style={styles.mark}>
               <Ionicons name="compass-outline" size={24} color={colors.accent} />
@@ -105,7 +101,7 @@ export default function OnboardingScreen() {
           >
             <Text style={styles.guestText}>Continue as Guest</Text>
           </Pressable>
-        </Animated.View>
+        </View>
       </ScrollView>
     </View>
   );

@@ -1,8 +1,9 @@
 import * as SplashScreen from 'expo-splash-screen';
-import { Stack } from 'expo-router';
+import { Stack, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useRoveStore } from '../store/useRoveStore';
 import { colors } from '../theme/tokens';
@@ -51,3 +52,23 @@ export default function RootLayout() {
     </GestureHandlerRootView>
   );
 }
+
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  return (
+    <View style={errorStyles.container}>
+      <Text style={errorStyles.title}>Rove hit a snag</Text>
+      <Text style={errorStyles.message}>{error.message || 'Something went wrong.'}</Text>
+      <Pressable accessibilityRole="button" onPress={() => void retry()} style={errorStyles.button}>
+        <Text style={errorStyles.buttonText}>Try again</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+const errorStyles = StyleSheet.create({
+  container: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 28, backgroundColor: colors.canvas },
+  title: { color: colors.textPrimary, fontSize: 22, fontWeight: '700', marginBottom: 10 },
+  message: { color: colors.textSecondary, textAlign: 'center', marginBottom: 24 },
+  button: { paddingHorizontal: 22, paddingVertical: 12, borderRadius: 24, backgroundColor: colors.accent },
+  buttonText: { color: colors.canvas, fontWeight: '700' },
+});

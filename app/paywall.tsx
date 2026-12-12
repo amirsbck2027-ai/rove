@@ -6,6 +6,7 @@ import { BottomSheet } from '../components/BottomSheet';
 import { GlassButton, GlassSurface } from '../components/GlassSurface';
 import { useRoveStore } from '../store/useRoveStore';
 import { colors, layout, radii, space, type } from '../theme/tokens';
+import { lightImpact } from '../utils/haptics';
 import { dismissModal } from '../utils/nav';
 
 type Plan = 'monthly' | 'yearly';
@@ -35,7 +36,11 @@ export default function PaywallScreen() {
 
   const activate = (close: () => void) => {
     setPro(true);
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    try {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    } catch {
+      // Haptics unavailable on device.
+    }
     close();
   };
 
@@ -47,7 +52,7 @@ export default function PaywallScreen() {
             size={40}
             haptic="none"
             accessibilityLabel="Close"
-            onPress={close}
+            onPress={() => close()}
             icon={<Ionicons name="close" size={20} color={colors.textPrimary} />}
             style={styles.closeBtn}
           />
@@ -83,7 +88,7 @@ export default function PaywallScreen() {
               accessibilityState={{ checked: plan === 'monthly' }}
               style={styles.planTouch}
               onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                lightImpact();
                 setPlan('monthly');
               }}
             >
@@ -105,7 +110,7 @@ export default function PaywallScreen() {
               accessibilityState={{ checked: plan === 'yearly' }}
               style={styles.planTouch}
               onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                lightImpact();
                 setPlan('yearly');
               }}
             >
@@ -145,7 +150,7 @@ export default function PaywallScreen() {
             <Pressable
               hitSlop={8}
               onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                lightImpact();
                 Alert.alert('Purchases', isPro ? 'Rove Pro is already active.' : 'No previous purchases found.');
               }}
             >

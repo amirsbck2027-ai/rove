@@ -1,11 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import React from 'react';
 import { Share, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useRoveStore } from '../store/useRoveStore';
 import { colors, glass, radii, space } from '../theme/tokens';
+import { lightImpact } from '../utils/haptics';
 import {
   CATEGORY_LABEL,
   SOURCE_LABEL,
@@ -37,7 +37,7 @@ export function SpotDetailSheet({ spotId, onClose }: { spotId: string; onClose: 
         {(close) => (
           <View style={{ padding: space.lg, gap: space.md }}>
             <Text style={styles.title}>Spot not found</Text>
-            <GlassButton label="Close" onPress={close} />
+            <GlassButton label="Close" onPress={() => close()} />
           </View>
         )}
       </BottomSheet>
@@ -61,7 +61,7 @@ export function SpotDetailSheet({ spotId, onClose }: { spotId: string; onClose: 
             <GlassButton
               size={44}
               accessibilityLabel="Close"
-              onPress={close}
+              onPress={() => close()}
               icon={<Ionicons name="close" size={22} color={colors.textPrimary} />}
             />
           </View>
@@ -130,7 +130,7 @@ export function SpotDetailSheet({ spotId, onClose }: { spotId: string; onClose: 
               style={{ flex: 1 }}
               icon={<Ionicons name="share-outline" size={22} color={colors.textPrimary} />}
               onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                lightImpact();
                 share();
               }}
             />

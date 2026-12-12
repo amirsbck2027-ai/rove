@@ -1,6 +1,5 @@
 /* eslint-disable react-hooks/immutability -- Reanimated shared values are intentionally mutated in UI worklets. */
 import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
@@ -23,6 +22,7 @@ import { GlassButton, GlassPill, GlassSurface } from '../../components/GlassSurf
 import { ScreenBackground, ScreenHeader } from '../../components/ScreenBackground';
 import { useRoveStore } from '../../store/useRoveStore';
 import { colors, glass, layout, radii, space, spring, type } from '../../theme/tokens';
+import { lightImpact, mediumImpact } from '../../utils/haptics';
 import {
   SOURCE_LABEL,
   distanceMeters,
@@ -88,9 +88,8 @@ export default function DecideScreen() {
     (dir: 1 | -1) => {
       if (!spot) return;
       const targetId = spot.id;
-      Haptics.impactAsync(
-        dir > 0 ? Haptics.ImpactFeedbackStyle.Medium : Haptics.ImpactFeedbackStyle.Light,
-      );
+      if (dir > 0) mediumImpact();
+      else lightImpact();
       tx.value = withSpring(
         dir * (W + 120),
         { ...spring, overshootClamping: true },
@@ -104,7 +103,7 @@ export default function DecideScreen() {
 
   const shuffle = useCallback(() => {
     if (deck.length <= 1) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    mediumImpact();
     diceSpin.value = withSequence(
       withTiming(360, { duration: 280 }),
       withTiming(0, { duration: 0 }),
@@ -114,38 +113,40 @@ export default function DecideScreen() {
 
   const openDetail = useCallback(() => {
     if (!spot) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    lightImpact();
     router.push(`/spot/${spot.id}`);
   }, [spot]);
 
-  const pan = Gesture.Pan()
-    .activeOffsetX([-10, 10])
-    .onUpdate((e) => {
-      tx.value = e.translationX;
-      ty.value = e.translationY * 0.25;
-    })
-    .onEnd((e) => {
-      if (Math.abs(e.translationX) > 105 || Math.abs(e.velocityX) > 750) {
-        const dir = e.translationX >= 0 ? 1 : -1;
-        const targetId = spot?.id;
-        tx.value = withSpring(
-          dir * (W + 120),
-          { ...spring, velocity: e.velocityX, overshootClamping: true },
-          (finished) => {
-            if (finished) scheduleOnRN(advance, dir > 0, targetId);
-          },
-        );
-      } else {
-        tx.value = withSpring(0, spring);
-        ty.value = withSpring(0, spring);
-      }
+  const spotId = spot?.id;
+  const cardGesture = useMemo(() => {
+    const pan = Gesture.Pan()
+      .activeOffsetX([-10, 10])
+      .onUpdate((e) => {
+        tx.value = e.translationX;
+        ty.value = e.translationY * 0.25;
+      })
+      .onEnd((e) => {
+        if (Math.abs(e.translationX) > 105 || Math.abs(e.velocityX) > 750) {
+          const dir = e.translationX >= 0 ? 1 : -1;
+          tx.value = withSpring(
+            dir * (W + 120),
+            { ...spring, velocity: e.velocityX, overshootClamping: true },
+            (finished) => {
+              if (finished) scheduleOnRN(advance, dir > 0, spotId);
+            },
+          );
+        } else {
+          tx.value = withSpring(0, spring);
+          ty.value = withSpring(0, spring);
+        }
+      });
+
+    const tap = Gesture.Tap().onEnd((_e, success) => {
+      if (success) scheduleOnRN(openDetail);
     });
 
-  const tap = Gesture.Tap().onEnd((_e, success) => {
-    if (success) scheduleOnRN(openDetail);
-  });
-
-  const cardGesture = Gesture.Race(pan, tap);
+    return Gesture.Race(pan, tap);
+  }, [W, advance, openDetail, spotId, tx, ty]);
 
   const cardAnimStyle = useAnimatedStyle(() => {
     const rotate = interpolate(tx.value, [-W * 0.6, W * 0.6], [-10, 10], Extrapolation.CLAMP);

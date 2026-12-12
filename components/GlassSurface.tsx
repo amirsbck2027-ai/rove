@@ -1,6 +1,5 @@
 /* eslint-disable react-hooks/immutability -- Reanimated shared values are intentionally mutated in UI event handlers. */
 import { BlurView } from 'expo-blur';
-import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import React, { type ReactNode } from 'react';
 import {
@@ -13,6 +12,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import { lightImpact, mediumImpact } from '../utils/haptics';
 import { colors, glass, pressScale, radii, shadows, space, spring, type } from '../theme/tokens';
 
 export type GlassVariant = 'default' | 'ice' | 'dark';
@@ -96,8 +96,6 @@ interface GlassButtonProps {
   accessibilityLabel?: string;
 }
 
-const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
-
 /** Liquid Glass button with UI-thread spring press scale and subtle haptics. */
 export function GlassButton({
   onPress,
@@ -123,7 +121,7 @@ export function GlassButton({
   const ice = variant === 'ice';
 
   return (
-    <AnimatedPressable
+    <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       disabled={disabled}
@@ -134,42 +132,36 @@ export function GlassButton({
         scale.value = withSpring(1, spring);
       }}
       onPress={() => {
-        if (haptic === 'light') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-        else if (haptic === 'medium') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+        if (haptic === 'light') lightImpact();
+        else if (haptic === 'medium') mediumImpact();
         onPress?.();
       }}
-      style={[anim, round && { width: size }, disabled && styles.disabled, style]}
+      style={[round && { width: size }, disabled && styles.disabled, style]}
     >
-      <GlassSurface
-        variant={variant}
-        radius={r}
-        glow={glow}
-        style={[
-          styles.center,
-          round ? { width: size, height: size } : [{ height }, styles.row],
-          contentStyle,
-        ]}
-      >
-        {children ?? (
-          <>
-            {icon}
-            {label ? (
-              <Text
-                style={[
-                  styles.label,
-                  icon ? styles.labelSpaced : null,
-                  ice && styles.iceLabel,
-                  labelStyle,
-                ]}
-                numberOfLines={1}
-              >
-                {label}
-              </Text>
-            ) : null}
-          </>
-        )}
-      </GlassSurface>
-    </AnimatedPressable>
+      <Animated.View style={anim}>
+        <GlassSurface
+          variant={variant}
+          radius={r}
+          glow={glow}
+          style={[
+            styles.center,
+            round ? { width: size, height: size } : [{ height }, styles.row],
+            contentStyle,
+          ]}
+        >
+          {children ?? (
+            <>
+              {icon}
+              {label ? (
+                <Text style={[styles.label, icon ? styles.labelSpaced : null, ice && styles.iceLabel, labelStyle]} numberOfLines={1}>
+                  {label}
+                </Text>
+              ) : null}
+            </>
+          )}
+        </GlassSurface>
+      </Animated.View>
+    </Pressable>
   );
 }
 

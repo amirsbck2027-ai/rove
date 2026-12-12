@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -7,6 +6,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-na
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, glass, layout, space, spring, TAB_BAR_HEIGHT } from '../theme/tokens';
 import { GlassButton, GlassSurface } from './GlassSurface';
+import { lightImpact } from '../utils/haptics';
 
 const TABS: { name: string; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
   { name: 'index', label: 'Map', icon: 'map' },
@@ -35,7 +35,7 @@ export function useTabBarClearance(extra: number = space.md) {
 
 type FloatingTabBarProps = {
   state: { index: number; routes: { key: string; name: string }[] };
-  navigateToTab?: (routeKey: string) => void;
+  navigateToTab: (routeKey: string) => void;
 };
 
 /**
@@ -101,13 +101,9 @@ export function FloatingTabBar({ state, navigateToTab }: FloatingTabBarProps) {
                   accessibilityLabel={tab.label}
                   style={styles.tab}
                   onPress={() => {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                    lightImpact();
                     if (!route || focused) return;
-                    if (navigateToTab) {
-                      navigateToTab(route.key);
-                    } else {
-                      router.navigate((route.name === 'index' ? '/' : '/' + route.name) as never);
-                    }
+                    navigateToTab(route.key);
                   }}
                 >
                   <Ionicons

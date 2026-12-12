@@ -1,12 +1,10 @@
-/* eslint-disable react-hooks/immutability -- Reanimated shared values are intentionally mutated in UI worklets. */
+/* eslint-disable react-hooks/immutability, react-hooks/refs -- Worklet callbacks and the close handler read refs only when invoked. */
 import { BlurView } from 'expo-blur';
-import * as Haptics from 'expo-haptics';
-import React, { type ReactNode, useEffect } from 'react';
-import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import React, { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { Keyboard, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   interpolate,
-  useAnimatedKeyboard,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
@@ -14,6 +12,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import { colors, glass, layout, radii, sheetSpring, space, spring } from '../theme/tokens';
+import { lightImpact } from '../utils/haptics';
 import { GlassSurface } from './GlassSurface';
 
 interface BottomSheetProps {
@@ -42,19 +41,29 @@ export function BottomSheet({
   const insets = useSafeAreaInsets();
   const translateY = useSharedValue(H);
   const startY = useSharedValue(0);
-  const keyboard = useAnimatedKeyboard();
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+  const pendingOnDone = useRef<(() => void) | undefined>(undefined);
+  const finishClose = useCallback(() => {
+    onClose();
+    const onDone = pendingOnDone.current;
+    pendingOnDone.current = undefined;
+    if (onDone) setTimeout(onDone, 0);
+  }, [onClose]);
+  useEffect(() => {
+    const showEvent = Keyboard.addListener('keyboardDidShow', (event) => setKeyboardHeight(event.endCoordinates.height));
+    const hideEvent = Keyboard.addListener('keyboardDidHide', () => setKeyboardHeight(0));
+    return () => { showEvent.remove(); hideEvent.remove(); };
+  }, []);
   useEffect(() => {
     translateY.value = withSpring(0, sheetSpring);
   }, [translateY]);
 
   const close = React.useCallback((onDone?: () => void) => {
+    pendingOnDone.current = onDone;
     translateY.value = withSpring(H, { ...spring, overshootClamping: true }, (finished) => {
-      if (finished) scheduleOnRN(() => {
-        onClose();
-        if (onDone) setTimeout(onDone, 0);
-      });
+      if (finished) scheduleOnRN(finishClose);
     });
-  }, [H, onClose, translateY]);
+  }, [H, translateY, finishClose]);
 
   const pan = Gesture.Pan()
     .minDistance(6)
@@ -71,9 +80,7 @@ export function BottomSheet({
           H,
           { ...spring, overshootClamping: true, velocity: e.velocityY },
           (finished) => {
-            if (finished) scheduleOnRN(() => {
-              onClose();
-            });
+            if (finished) scheduleOnRN(finishClose);
           },
         );
       } else {
@@ -93,14 +100,14 @@ export function BottomSheet({
 
   // Keep bottom above the keyboard while capping height cleanly below the Dynamic Island.
   const sheetStyle = useAnimatedStyle(() => {
-    const kb = keyboard.height.value;
+    const kb = keyboardHeight;
     const lift = Math.max(0, kb - bottomMargin);
     const maxHeight = Math.max(220, H - topLimit - Math.max(bottomMargin, kb));
     return {
       maxHeight,
       transform: [{ translateY: translateY.value - lift }],
     };
-  });
+  }, [keyboardHeight, bottomMargin, H, topLimit]);
 
   return (
     <View style={styles.root}>
@@ -109,7 +116,7 @@ export function BottomSheet({
           style={StyleSheet.absoluteFill}
           accessibilityLabel="Close"
           onPress={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            lightImpact();
             close();
           }}
         >

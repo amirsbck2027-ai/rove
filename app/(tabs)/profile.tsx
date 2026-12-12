@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import React, { useMemo } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
@@ -10,6 +9,7 @@ import { ScreenBackground, ScreenHeader } from '../../components/ScreenBackgroun
 import { liveActivitySupported } from '../../services/liveActivity';
 import { useRoveStore } from '../../store/useRoveStore';
 import { colors, glass, layout, radii, space, type } from '../../theme/tokens';
+import { lightImpact } from '../../utils/haptics';
 
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
@@ -107,7 +107,7 @@ export default function ProfileScreen() {
             accessibilityRole="button"
             accessibilityLabel="Rove Pro"
             onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              lightImpact();
               router.push('/paywall');
             }}
             style={styles.proPressable}
@@ -143,7 +143,7 @@ export default function ProfileScreen() {
               <Switch
                 value={prefs.proximityRadar}
                 onValueChange={(v) => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  lightImpact();
                   setPref('proximityRadar', v);
                 }}
                 trackColor={{ false: 'rgba(255,255,255,0.16)', true: colors.accent }}
@@ -165,7 +165,7 @@ export default function ProfileScreen() {
                   <Switch
                     value={prefs.islandAlerts}
                     onValueChange={(v) => {
-                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                      lightImpact();
                       setPref('islandAlerts', v);
                     }}
                     trackColor={{ false: 'rgba(255,255,255,0.16)', true: colors.accent }}
@@ -179,7 +179,7 @@ export default function ProfileScreen() {
             <Pressable
               accessibilityRole="button"
               onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                lightImpact();
                 if (shortlist.length === 0) {
                   router.navigate('/decide');
                   return;
