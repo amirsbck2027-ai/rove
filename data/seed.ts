@@ -1,4 +1,4 @@
-import type { Collection, Spot } from '../types';
+import type { Collection, Friend, Spot } from '../types';
 
 const u = (id: string, w = 900) =>
   `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&q=80`;
@@ -17,6 +17,17 @@ export const CITY_REGIONS = {
   Singapore: { latitude: 1.2903, longitude: 103.8519 },
   Tokyo: { latitude: 35.6595, longitude: 139.7005 },
 } as const;
+
+export const SEED_FRIENDS: Friend[] = [
+  {
+    id: 'maya',
+    name: 'Maya',
+    avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=160&q=80',
+    latitude: 35.6599,
+    longitude: 139.7012,
+    city: 'Tokyo',
+  },
+];
 
 export const SEED_SPOTS: Spot[] = [
   {
@@ -181,6 +192,61 @@ export const SEED_SPOTS: Spot[] = [
   },
 ];
 
+SEED_SPOTS.push(
+  {
+    id: 'nighthawk-bar',
+    name: 'Nighthawk Bar',
+    category: 'bar',
+    cuisine: 'Cocktail bar',
+    price: 3,
+    latitude: 35.6508,
+    longitude: 139.7041,
+    city: 'Tokyo',
+    photo: u('1470337458703-46ad1756a187'),
+    rating: 4.7,
+    opensAt: 18,
+    closesAt: 28,
+    source: 'instagram',
+    note: 'A low-lit stop for a yuzu highball after dinner.',
+    collections: ['late-night-eats', 'date-spots', 'tokyo-2027'],
+    savedBy: ['Maya', 'Jay'],
+    visited: false,
+    savedAt: 9,
+    realScore: 92,
+    liveWait: 10,
+    waitStatus: 'short',
+    insiderTip: 'Ask for the house yuzu highball.',
+    district: 'Ebisu',
+    userVote: null,
+  },
+  {
+    id: 'kream-gelato',
+    name: 'Kream Gelato',
+    category: 'food',
+    cuisine: 'Gelato',
+    price: 2,
+    latitude: 35.6482,
+    longitude: 139.7011,
+    city: 'Tokyo',
+    photo: u('1501446529957-6226bd447c46'),
+    rating: 4.8,
+    opensAt: 12,
+    closesAt: 26,
+    source: 'tiktok',
+    note: 'Finish with the seasonal hojicha scoop.',
+    collections: ['late-night-eats', 'tokyo-2027'],
+    savedBy: ['Maya'],
+    visited: false,
+    savedAt: 10,
+    realScore: 95,
+    liveWait: 0,
+    waitStatus: 'no-wait',
+    insiderTip: 'Seasonal flavors sell out before closing.',
+    district: 'Daikanyama',
+    userVote: null,
+  },
+);
+
 const singaporeSpots: Spot[] = [
   { id: 'nylon-coffee-everton', name: 'Nylon Coffee Roasters', category: 'coffee', cuisine: 'Specialty coffee', price: 1, latitude: 1.2778, longitude: 103.8394, city: 'Singapore', photo: u('1554118811-1e0d58224f24'), rating: 4.7, opensAt: 9, closesAt: 17, source: 'maps', note: 'Small specialty roaster at Everton Park.', collections: ['singapore-gems', 'hidden-coffee'], savedBy: [], visited: false, savedAt: 20 },
   { id: 'apartment-coffee', name: 'Apartment Coffee', category: 'coffee', cuisine: 'Specialty coffee', price: 2, latitude: 1.2835, longitude: 103.8437, city: 'Singapore', photo: u('1495474472287-4d71bcdd2085'), rating: 4.6, opensAt: 9, closesAt: 18, source: 'maps', note: 'Coffee bar tucked inside a shophouse.', collections: ['singapore-gems', 'hidden-coffee'], savedBy: [], visited: false, savedAt: 21 },
@@ -193,6 +259,21 @@ const singaporeSpots: Spot[] = [
 ];
 
 SEED_SPOTS.push(...singaporeSpots);
+
+for (const spot of SEED_SPOTS) {
+  spot.realScore ??= Math.round(spot.rating * 20);
+  spot.liveWait ??= 0;
+  spot.waitStatus ??= spot.liveWait === 0 ? 'no-wait' : spot.liveWait < 15 ? 'short' : 'busy';
+  spot.insiderTip ??= spot.note;
+  spot.district ??= spot.city === 'Singapore'
+    ? 'Singapore'
+    : spot.latitude > 35.66
+      ? 'Shibuya'
+      : spot.latitude > 35.65
+        ? 'Shibuya'
+        : 'Ebisu';
+  spot.userVote ??= null;
+}
 
 /** Used by the "Paste Demo TikTok Link" chip and for any pasted URL. */
 export const DEMO_TIKTOK_URL = 'https://www.tiktok.com/@eats/video/7482913350118';

@@ -1,6 +1,8 @@
 export type Category = 'food' | 'coffee' | 'bar';
 export type Source = 'tiktok' | 'instagram' | 'maps';
 export type PriceTier = 1 | 2 | 3;
+export type WaitStatus = 'no-wait' | 'short' | 'busy';
+export type SpotVote = 'worth-it' | 'overhyped';
 
 export interface Spot {
   id: string;
@@ -22,6 +24,21 @@ export interface Spot {
   savedBy: string[];
   visited: boolean;
   savedAt: number;
+  realScore?: number;
+  liveWait?: number;
+  waitStatus?: WaitStatus;
+  insiderTip?: string;
+  district?: string;
+  userVote?: SpotVote | null;
+}
+
+export interface Friend {
+  id: string;
+  name: string;
+  avatar: string;
+  latitude: number;
+  longitude: number;
+  city: string;
 }
 
 export interface Collection {

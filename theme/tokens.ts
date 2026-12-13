@@ -1,16 +1,17 @@
 import { Platform } from 'react-native';
 
 export const colors = {
-  canvas: '#0A0F17',
-  surface: '#121923',
-  surfaceRaised: '#182230',
+  canvas: '#070B12',
+  surface: '#0F1622',
+  surfaceRaised: '#141C27',
   surfaceMuted: 'rgba(255,255,255,0.06)',
   accent: '#7CC4FF',
   accentSoft: 'rgba(124,196,255,0.14)',
-  textPrimary: '#FFFFFF',
-  textSecondary: 'rgba(235,242,255,0.64)',
-  textTertiary: 'rgba(235,242,255,0.40)',
-  success: '#34C759',
+  textPrimary: '#F5F8FC',
+  textSecondary: 'rgba(220,230,245,0.68)',
+  textTertiary: 'rgba(180,195,215,0.48)',
+  success: '#34D399',
+  wait: '#FBBF24',
   danger: '#FF6B6B',
   hairline: 'rgba(255,255,255,0.10)',
   scrim: 'rgba(6,10,16,0.52)',
@@ -18,15 +19,15 @@ export const colors = {
 
 export const glass = {
   blurTint: 'systemUltraThinMaterialDark' as const,
-  blurIntensity: 48,
+  blurIntensity: 45,
   sheetBlurIntensity: 64,
-  highlightFrom: 'rgba(255,255,255,0.14)',
+  highlightFrom: 'rgba(255,255,255,0.16)',
   highlightTo: 'rgba(255,255,255,0.02)',
-  border: 'rgba(255,255,255,0.16)',
-  fill: 'rgba(18,25,35,0.46)',
-  darkFill: 'rgba(8,13,21,0.60)',
-  iceFill: 'rgba(116,188,255,0.22)',
-  iceBorder: 'rgba(155,215,255,0.44)',
+  border: 'rgba(255,255,255,0.20)',
+  fill: 'rgba(20,28,40,0.48)',
+  darkFill: 'rgba(8,13,21,0.68)',
+  iceFill: 'rgba(110,185,255,0.26)',
+  iceBorder: 'rgba(155,215,255,0.55)',
   iceGlow: 'rgba(124,196,255,0.26)',
 } as const;
 
@@ -51,9 +52,9 @@ export const radii = {
 } as const;
 
 /** Unified UI-thread Reanimated spring presets. */
-export const spring = { damping: 20, stiffness: 240, mass: 0.9 } as const;
+export const spring = { damping: 18, stiffness: 220, mass: 0.9 } as const;
 export const sheetSpring = { damping: 24, stiffness: 260, mass: 0.9 } as const;
-export const pressScale = 0.97;
+export const pressScale = 0.96;
 
 export const shadows = {
   card: Platform.select({

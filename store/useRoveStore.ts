@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { CITY_REGIONS, SEED_COLLECTIONS, SEED_SPOTS } from '../data/seed';
-import type { Collection, MapsApp, Spot } from '../types';
+import type { Collection, MapsApp, Spot, SpotVote } from '../types';
 import type { Coord } from '../utils/spots';
 
 export interface UserProfile {
@@ -22,6 +22,14 @@ interface FocusRequest {
   nonce: number;
 }
 
+export type BannerMode = 'nearest' | 'flow' | 'squad';
+
+export interface SquadState {
+  memberCount: number;
+  memberNames: string[];
+  matchedSpotId: string | null;
+}
+
 interface RoveState {
   // persisted
   spots: Spot[];
@@ -38,6 +46,9 @@ interface RoveState {
   collectionFilter: string | null;
   activeRouteId: string | null;
   city: keyof typeof CITY_REGIONS;
+  activeFlowIds: string[];
+  bannerMode: BannerMode;
+  squadState: SquadState | null;
 
   completeOnboarding: (mode: 'apple' | 'guest') => void;
   resetOnboarding: () => void;
@@ -52,6 +63,10 @@ interface RoveState {
   requestFocus: (spotId: string) => void;
   setCollectionFilter: (id: string | null) => void;
   setActiveRoute: (id: string | null) => void;
+  setActiveFlowIds: (ids: string[]) => void;
+  setBannerMode: (mode: BannerMode) => void;
+  setSquadState: (state: SquadState | null) => void;
+  voteSpot: (id: string, vote: SpotVote | null) => void;
   setCity: (city: keyof typeof CITY_REGIONS) => void;
 }
 
@@ -77,6 +92,9 @@ export const useRoveStore = create<RoveState>()(
       collectionFilter: null,
       activeRouteId: null,
       city: 'Singapore',
+      activeFlowIds: [],
+      bannerMode: 'nearest',
+      squadState: null,
 
       completeOnboarding: (mode) =>
         set({
@@ -134,25 +152,48 @@ export const useRoveStore = create<RoveState>()(
       requestFocus: (spotId) => set({ focusRequest: { spotId, nonce: Date.now() } }),
       setCollectionFilter: (id) => set({ collectionFilter: id }),
       setActiveRoute: (id) => set({ activeRouteId: id }),
+      setActiveFlowIds: (ids) => set({ activeFlowIds: ids }),
+      setBannerMode: (mode) => set({ bannerMode: mode }),
+      setSquadState: (state) => set({ squadState: state }),
+      voteSpot: (id, vote) =>
+        set((s) => ({
+          spots: s.spots.map((spot) => spot.id === id ? { ...spot, userVote: vote } : spot),
+        })),
       setCity: (city) => set({ city, userLocation: null }),
     }),
     {
       name: 'rove-store-v1',
       storage: createJSONStorage(() => AsyncStorage),
-      version: 2,
+      version: 3,
       migrate: (persisted, version) => {
         const state = (persisted ?? {}) as Partial<RoveState>;
-        if (version < 2) {
-          const spotIds = new Set((state.spots ?? []).map((spot) => spot.id));
-          const collectionIds = new Set((state.collections ?? []).map((collection) => collection.id));
+        const currentSpots = Array.isArray(state.spots) ? state.spots : [];
+        const seedById = new Map(SEED_SPOTS.map((spot) => [spot.id, spot]));
+        const migratedSpots = currentSpots.map((spot) => {
+          const seed = seedById.get(spot.id);
           return {
-            ...state,
-            spots: [...(state.spots ?? []), ...SEED_SPOTS.filter((spot) => !spotIds.has(spot.id))],
-            collections: [...(state.collections ?? []), ...SEED_COLLECTIONS.filter((collection) => !collectionIds.has(collection.id))],
-            city: state.city ?? 'Singapore',
-          } as RoveState;
-        }
-        return state as RoveState;
+            ...seed,
+            ...spot,
+            realScore: spot.realScore ?? seed?.realScore ?? Math.round(spot.rating * 20),
+            liveWait: spot.liveWait ?? seed?.liveWait ?? 0,
+            waitStatus: spot.waitStatus ?? seed?.waitStatus ?? 'no-wait',
+            insiderTip: spot.insiderTip ?? seed?.insiderTip ?? spot.note,
+            district: spot.district ?? seed?.district ?? spot.city,
+            userVote: spot.userVote ?? null,
+          };
+        });
+        const spotIds = new Set(migratedSpots.map((spot) => spot.id));
+        const collections = Array.isArray(state.collections) ? state.collections : [];
+        const collectionIds = new Set(collections.map((collection) => collection.id));
+        return {
+          ...state,
+          spots: [...migratedSpots, ...SEED_SPOTS.filter((spot) => !spotIds.has(spot.id))],
+          collections: [...collections, ...SEED_COLLECTIONS.filter((collection) => !collectionIds.has(collection.id))],
+          city: state.city ?? 'Singapore',
+          activeFlowIds: [],
+          bannerMode: 'nearest',
+          squadState: null,
+        } as RoveState;
       },
       partialize: (s) => ({
         spots: s.spots,
@@ -163,6 +204,9 @@ export const useRoveStore = create<RoveState>()(
         isPro: s.isPro,
         shortlist: s.shortlist,
         city: s.city,
+        activeFlowIds: s.activeFlowIds,
+        bannerMode: s.bannerMode,
+        squadState: s.squadState,
       }),
       onRehydrateStorage: () => () => {
         useRoveStore.setState({ hydrated: true });

@@ -15,7 +15,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-na
 import { lightImpact, mediumImpact } from '../utils/haptics';
 import { colors, glass, pressScale, radii, shadows, space, spring, type } from '../theme/tokens';
 
-export type GlassVariant = 'default' | 'ice' | 'dark';
+export type GlassVariant = 'default' | 'accent' | 'elevated' | 'ice' | 'dark';
 
 interface GlassSurfaceProps {
   variant?: GlassVariant;
@@ -39,8 +39,8 @@ export function GlassSurface({
   style,
   children,
 }: GlassSurfaceProps) {
-  const ice = variant === 'ice';
-  const dark = variant === 'dark';
+  const ice = variant === 'ice' || variant === 'accent';
+  const dark = variant === 'dark' || variant === 'elevated';
   return (
     <View style={[{ borderRadius: radius }, glow && ice && shadows.ice, style]}>
       <View
@@ -118,7 +118,7 @@ export function GlassButton({
   const anim = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   const round = size != null;
   const r = radius ?? (round ? size / 2 : radii.pill);
-  const ice = variant === 'ice';
+  const ice = variant === 'ice' || variant === 'accent';
 
   return (
     <Pressable
