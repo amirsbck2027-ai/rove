@@ -80,7 +80,7 @@ export function FloatingTabBar({ state, navigateToTab }: FloatingTabBarProps) {
                 ]}
               >
                 <GlassSurface
-                  variant="ice"
+                  variant="accent"
                   radius={(TAB_BAR_HEIGHT - 12) / 2}
                   style={StyleSheet.absoluteFill}
                 />
@@ -129,6 +129,7 @@ export function FloatingTabBar({ state, navigateToTab }: FloatingTabBarProps) {
         <GlassButton
           size={TAB_BAR_HEIGHT}
           glow={false}
+          haptic="medium"
           accessibilityLabel="Import spot"
           style={styles.addBtn}
           onPress={() => router.push('/import')}

@@ -43,7 +43,7 @@ export const RoveMapCanvas = forwardRef<RoveMapCanvasHandle, RoveMapCanvasProps>
   useImperativeHandle(ref, () => ({
     flyTo: (coordinate: MapCenter, zoom?: number) => sendCommand({ type: 'flyTo', coordinate, zoom }),
     toggle3D: () => sendCommand({ type: 'toggle3D' }),
-    resetCompass: () => sendCommand({ type: 'resetCompass' }),
+    resetCompass: (coordinate?: MapCenter) => sendCommand({ type: 'resetCompass', coordinate }),
     showFlow: (nextSpots: Spot[]) => sendCommand({ type: 'showFlow', spots: nextSpots }),
     clearFlow: () => sendCommand({ type: 'clearFlow' }),
   }), [sendCommand]);

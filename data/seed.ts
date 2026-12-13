@@ -20,12 +20,20 @@ export const CITY_REGIONS = {
 
 export const SEED_FRIENDS: Friend[] = [
   {
-    id: 'maya',
+    id: 'maya-tokyo',
     name: 'Maya',
     avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=160&q=80',
     latitude: 35.6599,
     longitude: 139.7012,
     city: 'Tokyo',
+  },
+  {
+    id: 'maya-sg',
+    name: 'Maya',
+    avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=160&q=80',
+    latitude: 1.2816,
+    longitude: 103.8419,
+    city: 'Singapore',
   },
 ];
 
@@ -260,18 +268,33 @@ const singaporeSpots: Spot[] = [
 
 SEED_SPOTS.push(...singaporeSpots);
 
+const SPOT_DISTRICTS: Record<string, string> = {
+  'koma-izakaya': 'Shibuya',
+  'mensho-tokyo': 'Shibuya',
+  'fuglen-tokyo': 'Shibuya',
+  'ginza-sora-bar': 'Shibuya',
+  'yokocho-yakitori': 'Shibuya',
+  'kissaten-ura': 'Shibuya',
+  'daikanyama-grind': 'Daikanyama',
+  'kream-gelato': 'Daikanyama',
+  'terrace-ebisu': 'Ebisu',
+  'nighthawk-bar': 'Ebisu',
+  'nylon-coffee-everton': 'Tiong Bahru',
+  'tiong-bahru-bakery': 'Tiong Bahru',
+  'apartment-coffee': 'Chinatown',
+  'maxwell-tian-tian': 'Chinatown',
+  'neon-pigeon': 'Chinatown',
+  'jigger-and-pony': 'Marina Bay',
+  'burnt-ends': 'Dempsey',
+  'atlas-bar': 'Bugis',
+};
+
 for (const spot of SEED_SPOTS) {
   spot.realScore ??= Math.round(spot.rating * 20);
   spot.liveWait ??= 0;
   spot.waitStatus ??= spot.liveWait === 0 ? 'no-wait' : spot.liveWait < 15 ? 'short' : 'busy';
   spot.insiderTip ??= spot.note;
-  spot.district ??= spot.city === 'Singapore'
-    ? 'Singapore'
-    : spot.latitude > 35.66
-      ? 'Shibuya'
-      : spot.latitude > 35.65
-        ? 'Shibuya'
-        : 'Ebisu';
+  spot.district ??= SPOT_DISTRICTS[spot.id] ?? spot.city;
   spot.userVote ??= null;
 }
 

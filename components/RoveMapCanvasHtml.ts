@@ -35,6 +35,7 @@ export function createRoveMapHtml(data: MapInitData): string {
     .rove-orb img { width: 100%; height: 100%; object-fit: cover; opacity: .94; }
     .rove-marker::after { content: ""; position: absolute; left: 27px; top: 48px; width: 10px; height: 10px; background: #7CC4FF; border: 2px solid #E9F6FF; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); box-shadow: 0 0 12px rgba(124,196,255,.8); }
     .rove-wait { position: absolute; z-index: 2; right: 2px; top: 0; width: 12px; height: 12px; border-radius: 50%; background: #34D399; border: 2px solid #09111B; box-shadow: 0 0 9px rgba(52,211,153,.68); }
+    .rove-wait.is-wait { background: #FBBF24; box-shadow: 0 0 9px rgba(251,191,36,.68); }
     .rove-marker.is-active { z-index: 4; transform: scale(1.13); }
     .rove-marker.is-active .rove-orb { border: 2px solid #B8E2FF; box-shadow: 0 0 0 5px rgba(124,196,255,.15), 0 0 24px rgba(124,196,255,.68), inset 0 0 0 3px rgba(255,255,255,.2); }
     .rove-marker.is-active .rove-orb::after { content: ""; position: absolute; inset: -5px; border: 1px solid rgba(124,196,255,.8); border-radius: 50%; animation: radar 2.4s ease-out infinite; }
@@ -43,7 +44,7 @@ export function createRoveMapHtml(data: MapInitData): string {
     .rove-friend img { width: 100%; height: 100%; object-fit: cover; }
     .rove-friend-name { position: absolute; top: 51px; left: 50%; transform: translateX(-50%); color: #F5F8FC; font-size: 10px; font-weight: 600; white-space: nowrap; text-shadow: 0 1px 5px #000; }
     .rove-cluster { opacity: 0; transition: opacity 380ms ease; padding: 7px 11px; border-radius: 18px; background: rgba(14,24,37,.9); border: 1px solid rgba(155,215,255,.5); box-shadow: 0 0 16px rgba(124,196,255,.18); color: #EAF6FF; font-size: 11px; font-weight: 600; white-space: nowrap; backdrop-filter: blur(14px); }
-    .rove-flow-pin { width: 30px; height: 30px; display:flex; align-items:center; justify-content:center; color:#07111D; font-size:13px; font-weight:700; border:2px solid #E4F5FF; border-radius:50%; background:#7CC4FF; box-shadow:0 0 18px rgba(124,196,255,.82); }
+    .rove-flow-pin { width: 30px; height: 30px; cursor: pointer; display:flex; align-items:center; justify-content:center; color:#07111D; font-size:13px; font-weight:700; border:2px solid #E4F5FF; border-radius:50%; background:#7CC4FF; box-shadow:0 0 18px rgba(124,196,255,.82); }
     .rove-loading { position:absolute; inset:0; background:radial-gradient(ellipse at 50% 45%, #111C2A 0%, #0B111A 52%, #060B12 100%); pointer-events:none; transition:opacity .35s ease; }
     .rove-error { position:absolute; left:16px; right:16px; bottom:24px; padding:10px 12px; border:1px solid rgba(255,255,255,.12); border-radius:12px; background:rgba(9,15,23,.86); color:rgba(230,238,248,.65); font-size:11px; display:none; }
   </style>
@@ -66,6 +67,7 @@ export function createRoveMapHtml(data: MapInitData): string {
       let selectedId = initial.selectedSpotId || null;
       let flowSpots = initial.flowSpots || [];
       let city = initial.city || '';
+      let activeCenter = initial.center;
       let footprint = false;
       const spotMarkers = new Map();
       const friendMarkers = [];
@@ -125,7 +127,9 @@ export function createRoveMapHtml(data: MapInitData): string {
         root.className = 'rove-marker';
         root.setAttribute('role', 'button');
         root.setAttribute('aria-label', spot.name);
-        root.innerHTML = '<span class="rove-wait"></span><span class="rove-orb"><img alt="" loading="lazy" src="' + safeImage(spot.photo) + '"></span>';
+        const hasWait = spot.waitStatus === 'short' || spot.waitStatus === 'busy' || (spot.liveWait || 0) > 0;
+        const waitClass = hasWait ? 'rove-wait is-wait' : 'rove-wait';
+        root.innerHTML = '<span class="' + waitClass + '"></span><span class="rove-orb"><img alt="" loading="lazy" src="' + safeImage(spot.photo) + '"></span>';
         root.addEventListener('click', (event) => { event.stopPropagation(); send({ type: 'spotPress', spotId: spot.id }); });
         return root;
       }
@@ -187,7 +191,12 @@ export function createRoveMapHtml(data: MapInitData): string {
         map.addLayer({ id: 'rove-route-glow', type: 'line', source: 'rove-route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#7CC4FF', 'line-width': 12, 'line-opacity': 0.22, 'line-blur': 3 } });
         map.addLayer({ id: 'rove-route-line', type: 'line', source: 'rove-route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#9DD7FF', 'line-width': 3, 'line-opacity': 0.94 } });
         flowSpots.forEach((spot, index) => {
-          const element = document.createElement('div'); element.className = 'rove-flow-pin'; element.textContent = String(index + 1);
+          const element = document.createElement('div');
+          element.className = 'rove-flow-pin';
+          element.setAttribute('role', 'button');
+          element.setAttribute('aria-label', spot.name);
+          element.textContent = String(index + 1);
+          element.addEventListener('click', (event) => { event.stopPropagation(); send({ type: 'spotPress', spotId: spot.id }); });
           flowMarkers.push(new maplibregl.Marker({ element, anchor: 'center' }).setLngLat([spot.longitude, spot.latitude]).addTo(map));
         });
         renderSpotMarkers();
@@ -219,9 +228,19 @@ export function createRoveMapHtml(data: MapInitData): string {
           if (Object.prototype.hasOwnProperty.call(command, 'flowSpots')) { flowSpots = command.flowSpots || []; drawFlow(); }
           if (command.city) { city = command.city; renderFriends(); }
         }
-        if (command.type === 'flyTo' && command.coordinate) map.flyTo({ center: [command.coordinate.longitude, command.coordinate.latitude], zoom: command.zoom || 16.5, pitch: 55, duration: command.duration || 750 });
+        if (command.type === 'flyTo' && command.coordinate) {
+          activeCenter = command.coordinate;
+          map.flyTo({ center: [command.coordinate.longitude, command.coordinate.latitude], zoom: command.zoom || 16.5, pitch: 55, duration: command.duration || 750 });
+        }
         if (command.type === 'toggle3D') map.easeTo({ pitch: map.getPitch() > 20 ? 0 : 55, duration: 450 });
-        if (command.type === 'resetCompass') map.easeTo({ bearing: 0, duration: 450 });
+        if (command.type === 'resetCompass') {
+          const target = command.coordinate || activeCenter;
+          map.easeTo({
+            center: target ? [target.longitude, target.latitude] : map.getCenter(),
+            bearing: 0,
+            duration: 500,
+          });
+        }
         if (command.type === 'showFlow') { flowSpots = command.spots || []; drawFlow(); }
         if (command.type === 'clearFlow') { flowSpots = []; drawFlow(); }
       }
@@ -232,11 +251,11 @@ export function createRoveMapHtml(data: MapInitData): string {
       fetch('https://tiles.openfreemap.org/styles/liberty')
         .then((response) => { if (!response.ok) throw new Error('style'); return response.json(); })
         .then((rawStyle) => {
-          map = new maplibregl.Map({ container: 'map', style: transformStyle(rawStyle), center: [initial.center.longitude, initial.center.latitude], zoom: 13.7, pitch: 55, bearing: -18, attributionControl: true, antialias: true, maxPitch: 65, cooperativeGestures: true });
+          map = new maplibregl.Map({ container: 'map', style: transformStyle(rawStyle), center: [initial.center.longitude, initial.center.latitude], zoom: 13.8, pitch: 55, bearing: -18, attributionControl: true, antialias: true, maxPitch: 65, cooperativeGestures: false });
           map.on('load', () => {
             map.addSource('rove-footprint', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
             map.addLayer({ id: 'rove-footprint-heat', type: 'heatmap', source: 'rove-footprint', paint: { 'heatmap-weight': ['get', 'weight'], 'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 10, 0.8, 14, 1.35], 'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 10, 34, 14, 48], 'heatmap-opacity': 0, 'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, 'rgba(124,196,255,0)', 0.2, 'rgba(91,174,255,0.16)', 0.55, 'rgba(91,174,255,0.38)', 1, 'rgba(124,196,255,0.67)'] } });
-            map.setLayoutProperty('building-3d', 'visibility', 'visible');
+            if (map.getLayer('building-3d')) map.setLayoutProperty('building-3d', 'visibility', 'visible');
             setSpots(spots);
             renderFriends();
             renderSpotMarkers();

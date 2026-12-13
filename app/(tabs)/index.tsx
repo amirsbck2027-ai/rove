@@ -10,6 +10,7 @@ import { useTabBarOffset } from '../../components/FloatingTabBar';
 import { GlassButton, GlassPill, GlassSurface } from '../../components/GlassSurface';
 import { TonightsFlowSheet, buildTonightsFlow } from '../../components/TonightsFlowSheet';
 import { CITY_REGIONS } from '../../data/seed';
+import { useUserLocation } from '../../services/useUserLocation';
 import { useRoveStore } from '../../store/useRoveStore';
 import { colors, glass, layout, radii, space, type } from '../../theme/tokens';
 import type { Category, Spot } from '../../types';
@@ -25,14 +26,17 @@ const FILTERS: { label: string; category?: Category; open?: boolean; saved?: boo
 ];
 
 export default function MapScreen() {
+  useUserLocation();
   const insets = useSafeAreaInsets();
   const tabBarOffset = useTabBarOffset();
   const mapRef = useRef<RoveMapCanvasHandle>(null);
   const handledNonce = useRef<number | null>(null);
   const spots = useRoveStore((state) => state.spots);
+  const collections = useRoveStore((state) => state.collections);
   const city = useRoveStore((state) => state.city);
   const setCity = useRoveStore((state) => state.setCity);
   const prefs = useRoveStore((state) => state.prefs);
+  const userLocation = useRoveStore((state) => state.userLocation);
   const focusRequest = useRoveStore((state) => state.focusRequest);
   const collectionFilter = useRoveStore((state) => state.collectionFilter);
   const setCollectionFilter = useRoveStore((state) => state.setCollectionFilter);
@@ -66,9 +70,14 @@ export default function MapScreen() {
     () => flowIds.map((id) => spots.find((spot) => spot.id === id)).filter((spot): spot is Spot => Boolean(spot)),
     [flowIds, spots],
   );
-  const visitedCount = citySpots.filter((spot) => spot.visited).length;
+  const visitedCount = citySpots.filter((spot) => spot.visited || spot.userVote != null).length;
   const exploredPercent = citySpots.length ? Math.round((visitedCount / citySpots.length) * 100) : 0;
   const anchor = CITY_REGIONS[city];
+  const distanceOrigin = userLocation && distanceMeters(userLocation, anchor) < 50000 ? userLocation : anchor;
+  const activeCollection = useMemo(
+    () => (collectionFilter ? collections.find((c) => c.id === collectionFilter) ?? null : null),
+    [collectionFilter, collections],
+  );
 
   useEffect(() => {
     if (!focusRequest || handledNonce.current === focusRequest.nonce) return;
@@ -105,6 +114,14 @@ export default function MapScreen() {
     mapRef.current?.showFlow(next);
   }, [city, citySpots, setActiveFlowIds, setBannerMode]);
 
+  const clearFlow = useCallback(() => {
+    setFlowOpen(false);
+    setFlowIds([]);
+    setActiveFlowIds([]);
+    setBannerMode('nearest');
+    mapRef.current?.clearFlow();
+  }, [setActiveFlowIds, setBannerMode]);
+
   const changeCity = (nextCity: keyof typeof CITY_REGIONS) => {
     if (nextCity === city) return;
     lightImpact();
@@ -115,6 +132,7 @@ export default function MapScreen() {
     setBannerMode('nearest');
     setFlowOpen(false);
     mapRef.current?.clearFlow();
+    mapRef.current?.flyTo(CITY_REGIONS[nextCity], 14.0);
   };
 
   const startRoute = (stops: Spot[]) => {
@@ -169,6 +187,15 @@ export default function MapScreen() {
           </GlassSurface>
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
+          {activeCollection && (
+            <GlassPill
+              label={activeCollection.name}
+              active
+              height={36}
+              icon={<Ionicons name="close" size={14} color={colors.textPrimary} />}
+              onPress={() => setCollectionFilter(null)}
+            />
+          )}
           {FILTERS.map((filter) => (
             <GlassPill
               key={filter.label}
@@ -200,11 +227,27 @@ export default function MapScreen() {
 
       <View pointerEvents="box-none" style={styles.mapControls}>
         <GlassSurface variant="elevated" radius={radii.pill} style={styles.mapControlPill}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Toggle 3D map" onPress={() => mapRef.current?.toggle3D()} style={styles.mapControl}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Toggle 3D map"
+            onPress={() => {
+              lightImpact();
+              mapRef.current?.toggle3D();
+            }}
+            style={styles.mapControl}
+          >
             <Text style={styles.control3d}>3D</Text>
           </Pressable>
           <View style={styles.controlDivider} />
-          <Pressable accessibilityRole="button" accessibilityLabel="Reset compass" onPress={() => mapRef.current?.resetCompass()} style={styles.mapControl}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Reset compass and recenter"
+            onPress={() => {
+              lightImpact();
+              mapRef.current?.resetCompass(anchor);
+            }}
+            style={styles.mapControl}
+          >
             <Ionicons name="compass-outline" size={21} color={colors.textPrimary} />
           </Pressable>
         </GlassSurface>
@@ -213,7 +256,7 @@ export default function MapScreen() {
       <View pointerEvents="box-none" style={[styles.bottomControls, { bottom: tabBarOffset + space.md }]}>
         {!flowOpen && flowIds.length === 0 && (
           <GlassButton
-            variant="ice"
+            variant="accent"
             glow
             height={44}
             label="Plan Tonight"
@@ -221,6 +264,25 @@ export default function MapScreen() {
             style={styles.planButton}
             onPress={openFlow}
           />
+        )}
+        {!flowOpen && flowIds.length > 0 && (
+          <View style={styles.activeFlowRow}>
+            <GlassButton
+              variant="accent"
+              glow
+              height={42}
+              label={`Live Route · ${flowIds.length} stops`}
+              icon={<Ionicons name="footsteps-outline" size={16} color={colors.textPrimary} />}
+              onPress={() => setFlowOpen(true)}
+            />
+            <GlassButton
+              variant="elevated"
+              size={42}
+              accessibilityLabel="End live route"
+              icon={<Ionicons name="close" size={18} color={colors.textPrimary} />}
+              onPress={clearFlow}
+            />
+          </View>
         )}
 
         {!flowOpen && (footprint ? (
@@ -245,7 +307,7 @@ export default function MapScreen() {
               <View style={styles.previewCopy}>
                 <Text style={styles.previewTitle} numberOfLines={1}>{selected.name}</Text>
                 <Text style={[styles.previewMeta, type.tabular]} numberOfLines={1}>
-                  {formatDistance(distanceMeters(anchor, selected))}  ·  {openStatus(selected).short}  ·  ★ {selected.rating.toFixed(1)}
+                  {formatDistance(distanceMeters(distanceOrigin, selected))}  ·  {openStatus(selected).short}  ·  ★ {selected.rating.toFixed(1)}
                 </Text>
               </View>
               <View style={styles.previewChevron}><Ionicons name="chevron-forward" size={17} color={colors.textSecondary} /></View>
@@ -263,7 +325,7 @@ export default function MapScreen() {
         <TonightsFlowSheet
           stops={flowSpots}
           bottomOffset={tabBarOffset + space.md}
-          onClose={() => setFlowOpen(false)}
+          onClose={clearFlow}
           onSelectStop={(spot) => {
             setSelectedId(spot.id);
             mapRef.current?.flyTo({ latitude: spot.latitude, longitude: spot.longitude }, 16.5);
@@ -294,6 +356,7 @@ const styles = StyleSheet.create({
   controlDivider: { width: 24, height: StyleSheet.hairlineWidth, backgroundColor: glass.border },
   bottomControls: { position: 'absolute', left: space.md, right: space.md, alignItems: 'center', zIndex: 9 },
   planButton: { alignSelf: 'center', marginBottom: space.md, minWidth: 154 },
+  activeFlowRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginBottom: space.md },
   previewCard: { width: '100%', maxWidth: layout.maxContentWidth, minHeight: 92, padding: 12, flexDirection: 'row', alignItems: 'center', gap: space.md, overflow: 'hidden' },
   previewImage: { width: 64, height: 64, borderRadius: radii.md, backgroundColor: colors.surface },
   previewCopy: { flex: 1, minWidth: 0, gap: 5 },

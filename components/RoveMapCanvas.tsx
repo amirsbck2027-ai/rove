@@ -8,7 +8,7 @@ import { createRoveMapHtml, type MapCenter } from './RoveMapCanvasHtml';
 export interface RoveMapCanvasHandle {
   flyTo: (coordinate: MapCenter, zoom?: number) => void;
   toggle3D: () => void;
-  resetCompass: () => void;
+  resetCompass: (coordinate?: MapCenter) => void;
   showFlow: (spots: Spot[]) => void;
   clearFlow: () => void;
 }
@@ -74,7 +74,7 @@ export const RoveMapCanvas = forwardRef<RoveMapCanvasHandle, RoveMapCanvasProps>
   useImperativeHandle(ref, () => ({
     flyTo: (coordinate, zoom) => sendCommand({ type: 'flyTo', coordinate, zoom }),
     toggle3D: () => sendCommand({ type: 'toggle3D' }),
-    resetCompass: () => sendCommand({ type: 'resetCompass' }),
+    resetCompass: (coordinate?: MapCenter) => sendCommand({ type: 'resetCompass', coordinate }),
     showFlow: (nextSpots) => sendCommand({ type: 'showFlow', spots: nextSpots }),
     clearFlow: () => sendCommand({ type: 'clearFlow' }),
   }), [sendCommand]);
@@ -106,7 +106,7 @@ export const RoveMapCanvas = forwardRef<RoveMapCanvasHandle, RoveMapCanvasProps>
     <View style={[styles.container, style]}>
       <WebView
         ref={webViewRef}
-        source={{ html }}
+        source={{ html, baseUrl: 'https://rove.app' }}
         originWhitelist={['*']}
         javaScriptEnabled
         domStorageEnabled
