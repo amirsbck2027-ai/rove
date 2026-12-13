@@ -35,6 +35,11 @@ function isWaiting(spot: Spot) {
   return spot.waitStatus === 'short' || spot.waitStatus === 'busy' || (spot.liveWait ?? 0) > 0;
 }
 
+function zoomToAltitude(zoom: number) {
+  // Apple MapKit uses altitude (meters); keep 3D buildings crisp and never too far/close.
+  return Math.max(320, Math.min(8000, Math.round(28000000 / Math.pow(2, zoom + 0.5))));
+}
+
 export const RoveMapCanvas = forwardRef<RoveMapCanvasHandle, RoveMapCanvasProps>(function RoveMapCanvas(
   {
     spots,
@@ -99,14 +104,32 @@ export const RoveMapCanvas = forwardRef<RoveMapCanvasHandle, RoveMapCanvasProps>
   }, []);
 
   useImperativeHandle(ref, () => ({
-    flyTo: (coordinate, zoom = 16.5) => animateCamera({ center: coordinate, zoom, pitch: is3D ? 55 : 0 }),
+    flyTo: (coordinate, zoom = 16.2) =>
+      animateCamera({ center: coordinate, zoom, altitude: zoomToAltitude(zoom), pitch: is3D ? 55 : 0 }),
     toggle3D: () => {
       const nextIs3D = !is3D;
       setIs3D(nextIs3D);
-      animateCamera({ pitch: nextIs3D ? 55 : 0 });
+      animateCamera({ pitch: nextIs3D ? 55 : 0 }, 450);
     },
-    resetCompass: (coordinate) => animateCamera({ center: coordinate ?? cameraRef.current.center, heading: 0 }),
-    showFlow: (nextSpots) => setFlowOverride(nextSpots.slice(0, 3)),
+    resetCompass: (coordinate) =>
+      animateCamera({
+        center: coordinate ?? cameraRef.current.center,
+        heading: 0,
+        altitude: 1600,
+        pitch: is3D ? 55 : 0,
+      }, 500),
+    showFlow: (nextSpots) => {
+      const stops = nextSpots.slice(0, 3);
+      setFlowOverride(stops);
+      if (stops.length >= 2) {
+        mapRef.current?.fitToCoordinates(
+          stops.map(({ latitude, longitude }) => ({ latitude, longitude })),
+          { edgePadding: { top: 140, right: 64, bottom: 340, left: 64 }, animated: true },
+        );
+      } else if (stops[0]) {
+        animateCamera({ center: stops[0], zoom: 16, altitude: zoomToAltitude(16) });
+      }
+    },
     clearFlow: () => setFlowOverride([]),
   }), [animateCamera, is3D]);
 
@@ -178,37 +201,73 @@ export const RoveMapCanvas = forwardRef<RoveMapCanvasHandle, RoveMapCanvasProps>
 
         {routeCoordinates.length >= 2 && <Polyline coordinates={routeCoordinates} strokeColor="#9dd7ff" strokeWidth={4} lineCap="round" lineJoin="round" />}
 
-        {spots.map((spot) => flowIds.has(spot.id) ? null : (
-          <Marker
-            key={spot.id}
-            coordinate={{ latitude: spot.latitude, longitude: spot.longitude }}
-            anchor={{ x: 0.5, y: 0.5 }}
-            tracksViewChanges={false}
+        {!isFootprint && spots.map((spot) => flowIds.has(spot.id) ? null : (
+          <SpotMarker
+            key={`${spot.id}-${spot.id === selectedSpotId ? 'active' : 'idle'}`}
+            spot={spot}
+            active={spot.id === selectedSpotId}
             onPress={() => onSpotPress?.(spot)}
-            zIndex={spot.id === selectedSpotId ? 10 : 1}
-          >
-            <SpotOrb spot={spot} active={spot.id === selectedSpotId} />
-          </Marker>
+          />
         ))}
       </MapView>
     </View>
   );
 });
 
-function SpotOrb({ spot, active }: { spot: Spot; active: boolean }) {
+function SpotMarker({ spot, active, onPress }: { spot: Spot; active: boolean; onPress: () => void }) {
+  const [tracking, setTracking] = useState(true);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setTracking(false), 1200);
+    return () => clearTimeout(timer);
+  }, []);
+
   return (
-    <View style={[styles.orbOuter, active && styles.orbOuterActive]}>
-      <View style={styles.orbImageClip}><Image source={{ uri: spot.photo }} style={styles.orbImage} resizeMode="cover" /></View>
-      <View style={[styles.waitDot, isWaiting(spot) && styles.waitDotBusy]} />
-    </View>
+    <Marker
+      coordinate={{ latitude: spot.latitude, longitude: spot.longitude }}
+      anchor={{ x: 0.5, y: 0.5 }}
+      tracksViewChanges={tracking}
+      onPress={onPress}
+      zIndex={active ? 10 : 1}
+    >
+      <View style={[styles.orbOuter, active && styles.orbOuterActive]}>
+        <View style={styles.orbImageClip}>
+          <Image
+            source={{ uri: spot.photo }}
+            style={styles.orbImage}
+            resizeMode="cover"
+            onLoadEnd={() => setTracking(false)}
+          />
+        </View>
+        <View style={[styles.waitDot, isWaiting(spot) && styles.waitDotBusy]} />
+      </View>
+    </Marker>
   );
 }
 
 function FriendMarker({ friend }: { friend: Friend }) {
+  const [tracking, setTracking] = useState(true);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setTracking(false), 1200);
+    return () => clearTimeout(timer);
+  }, [friend.avatar]);
+
   return (
-    <Marker coordinate={{ latitude: friend.latitude, longitude: friend.longitude }} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={false}>
+    <Marker
+      coordinate={{ latitude: friend.latitude, longitude: friend.longitude }}
+      anchor={{ x: 0.5, y: 0.5 }}
+      tracksViewChanges={tracking}
+    >
       <View style={styles.friendWrap}>
-        <View style={styles.friendImageClip}><Image source={{ uri: friend.avatar }} style={styles.friendImage} resizeMode="cover" /></View>
+        <View style={styles.friendImageClip}>
+          <Image
+            source={{ uri: friend.avatar }}
+            style={styles.friendImage}
+            resizeMode="cover"
+            onLoadEnd={() => setTracking(false)}
+          />
+        </View>
         <Text style={styles.friendName}>{friend.name}</Text>
       </View>
     </Marker>
