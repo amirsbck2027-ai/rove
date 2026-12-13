@@ -78,7 +78,7 @@ export default function ListDetailScreen() {
             <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.heroBorder]} />
             <GlassButton
               size={42}
-              variant="dark"
+              variant="elevated"
               accessibilityLabel="Back"
               onPress={dismissModal}
               style={styles.backBtn}
@@ -95,7 +95,8 @@ export default function ListDetailScreen() {
           </Text>
 
           <GlassButton
-            variant="ice"
+            variant="accent"
+            glow
             label="View on Map"
             height={52}
             icon={<Ionicons name="map-outline" size={20} color={colors.textPrimary} />}
@@ -140,7 +141,7 @@ export default function ListDetailScreen() {
                             ]}
                           />
                           <Text style={[styles.rowMeta, type.tabular]} numberOfLines={1}>
-                            {s.cuisine}  {'\u2022'}  {'\u2605'} {s.rating.toFixed(1)}
+                            {s.cuisine}  {'\u2022'}  {s.realScore ?? Math.round(s.rating * 20)}% Worth It  {'\u2022'}  {'\u2605'} {s.rating.toFixed(1)}
                           </Text>
                         </View>
                       </View>

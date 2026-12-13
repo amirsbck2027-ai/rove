@@ -21,7 +21,7 @@ export default function OnboardingScreen() {
   return (
     <View style={styles.root}>
       <LinearGradient
-        colors={['#111C2D', colors.canvas, '#070A10']}
+        colors={['#0E1726', colors.canvas, '#05080E']}
         locations={[0, 0.55, 1]}
         style={StyleSheet.absoluteFill}
       />
@@ -32,7 +32,7 @@ export default function OnboardingScreen() {
         <View style={[styles.gridLine, styles.roadB]} />
         <View style={[styles.gridLine, styles.roadC]} />
         <LinearGradient
-          colors={['rgba(10,15,23,0)', colors.canvas]}
+          colors={['rgba(7,11,18,0)', colors.canvas]}
           locations={[0.25, 0.92]}
           style={StyleSheet.absoluteFill}
         />
@@ -64,7 +64,7 @@ export default function OnboardingScreen() {
 
           <View style={styles.pinCluster}>
             <PulseRings size={112} color="rgba(124,196,255,0.65)" />
-            <GlassSurface variant="ice" radius={radii.pill} style={styles.pinBadge}>
+            <GlassSurface variant="accent" glow radius={radii.pill} style={styles.pinBadge}>
               <Ionicons name="location" size={24} color={colors.accent} />
             </GlassSurface>
             <Text style={styles.savedTag}>Saved</Text>
@@ -73,7 +73,7 @@ export default function OnboardingScreen() {
 
         <View style={styles.content}>
           <View style={styles.brandRow}>
-            <GlassSurface variant="ice" radius={radii.md} style={styles.mark}>
+            <GlassSurface variant="accent" radius={radii.md} style={styles.mark}>
               <Ionicons name="compass-outline" size={24} color={colors.accent} />
             </GlassSurface>
             <Text style={styles.brand}>Rove</Text>
@@ -85,7 +85,8 @@ export default function OnboardingScreen() {
           </Text>
 
           <GlassButton
-            variant="ice"
+            variant="accent"
+            glow
             label="Continue with Apple"
             height={56}
             icon={<Ionicons name="logo-apple" size={20} color={colors.textPrimary} />}

@@ -58,7 +58,7 @@ export default function PaywallScreen() {
           />
 
           <View style={styles.hero}>
-            <GlassSurface variant="ice" radius={32} style={styles.emblem}>
+            <GlassSurface variant="accent" glow radius={32} style={styles.emblem}>
               <Ionicons name="compass-outline" size={32} color={colors.accent} />
             </GlassSurface>
             <Text style={styles.title}>Unlock Rove Pro</Text>
@@ -93,7 +93,7 @@ export default function PaywallScreen() {
               }}
             >
               <GlassSurface
-                variant={plan === 'monthly' ? 'ice' : 'default'}
+                variant={plan === 'monthly' ? 'accent' : 'default'}
                 radius={radii.md}
                 style={styles.planCard}
               >
@@ -115,7 +115,7 @@ export default function PaywallScreen() {
               }}
             >
               <GlassSurface
-                variant={plan === 'yearly' ? 'ice' : 'default'}
+                variant={plan === 'yearly' ? 'accent' : 'default'}
                 glow={plan === 'yearly'}
                 radius={radii.md}
                 style={styles.planCard}
@@ -140,7 +140,8 @@ export default function PaywallScreen() {
           <View style={styles.spacer} />
 
           <GlassButton
-            variant="ice"
+            variant="accent"
+            glow
             label={isPro ? 'Rove Pro Active' : 'Start 7-Day Free Trial'}
             height={56}
             onPress={() => activate(close)}

@@ -40,7 +40,12 @@ export function ProximityBanner() {
   let icon: keyof typeof Ionicons.glyphMap = 'navigate-outline';
   let eyebrow = 'NEAR YOU';
   let message = nearest?.name ?? 'No saved spots nearby';
-  let detail = nearest ? `${nearest.liveWait ?? 0} min wait` : 'Save a place to get started';
+  const nearestWait = nearest
+    ? nearest.waitStatus === 'no-wait' || (nearest.liveWait ?? 0) <= 0
+      ? 'No wait'
+      : `${nearest.liveWait} min wait`
+    : 'Save a place to start';
+  let detail = nearestWait;
 
   if (bannerMode === 'flow' && flowSpots.length > 0) {
     icon = 'footsteps-outline';
@@ -78,9 +83,11 @@ const styles = StyleSheet.create({
     zIndex: 40,
     left: 0,
     right: 0,
+    paddingHorizontal: space.lg,
     alignItems: 'center',
   },
   pill: {
+    width: '100%',
     maxWidth: 420,
     minHeight: 48,
     flexDirection: 'row',
@@ -97,8 +104,8 @@ const styles = StyleSheet.create({
     marginRight: space.sm,
     backgroundColor: 'rgba(124,196,255,0.12)',
   },
-  copy: { flexShrink: 1, minWidth: 92 },
+  copy: { flex: 1, minWidth: 92 },
   eyebrow: { color: colors.textTertiary, ...type.overline, fontSize: 9, lineHeight: 12 },
   message: { color: colors.textPrimary, ...type.caption, fontWeight: '600' },
-  detail: { color: colors.textSecondary, ...type.caption, marginLeft: space.md, flexShrink: 1 },
+  detail: { color: colors.textSecondary, ...type.caption, ...type.tabular, marginLeft: space.md, flexShrink: 1, maxWidth: '45%' },
 });

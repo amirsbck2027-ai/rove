@@ -19,6 +19,7 @@ export default function ListsScreen() {
 
   const collections = useRoveStore((s) => s.collections);
   const spots = useRoveStore((s) => s.spots);
+  const islandAlerts = useRoveStore((s) => s.prefs.islandAlerts);
   const setFilter = useRoveStore((s) => s.setCollectionFilter);
 
   const [sharedOnly, setSharedOnly] = useState(false);
@@ -37,7 +38,7 @@ export default function ListsScreen() {
         contentContainerStyle={[
           styles.scroll,
           {
-            paddingTop: insets.top + layout.headerTopGap,
+            paddingTop: insets.top + layout.headerTopGap + (islandAlerts ? 56 : 0),
             paddingBottom: tabClearance,
           },
         ]}
@@ -109,18 +110,18 @@ export default function ListsScreen() {
                     />
                   ) : null}
                   <LinearGradient
-                    colors={['rgba(10,15,23,0.04)', 'rgba(10,15,23,0.45)']}
+                    colors={['rgba(7,11,18,0.04)', 'rgba(7,11,18,0.52)']}
                     style={StyleSheet.absoluteFill}
                   />
                   <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.cardBorder]} />
 
                   {c.friends > 0 && (
-                    <GlassSurface variant="dark" radius={radii.pill} style={styles.sharedBadge}>
+                    <GlassSurface variant="elevated" radius={radii.pill} style={styles.sharedBadge}>
                       <Ionicons name="people" size={13} color={colors.textPrimary} />
                     </GlassSurface>
                   )}
 
-                  <GlassSurface variant="dark" radius={radii.md} style={styles.cardLabel}>
+                  <GlassSurface variant="elevated" radius={radii.md} style={styles.cardLabel}>
                     <Text style={styles.cardTitle} numberOfLines={1}>
                       {c.name}
                     </Text>

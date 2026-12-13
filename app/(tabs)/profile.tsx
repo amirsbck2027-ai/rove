@@ -6,7 +6,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTabBarClearance } from '../../components/FloatingTabBar';
 import { GlassButton, GlassSurface } from '../../components/GlassSurface';
 import { ScreenBackground, ScreenHeader } from '../../components/ScreenBackground';
-import { liveActivitySupported } from '../../services/liveActivity';
 import { useRoveStore } from '../../store/useRoveStore';
 import { colors, glass, layout, radii, space, type } from '../../theme/tokens';
 import { lightImpact } from '../../utils/haptics';
@@ -20,11 +19,9 @@ export default function ProfileScreen() {
   const setPref = useRoveStore((s) => s.setPref);
   const isPro = useRoveStore((s) => s.isPro);
   const spots = useRoveStore((s) => s.spots);
-  const shortlist = useRoveStore((s) => s.shortlist);
-  const clearShortlist = useRoveStore((s) => s.clearShortlist);
 
   const stats = useMemo(() => {
-    const visited = spots.filter((s) => s.visited).length;
+    const visited = spots.filter((s) => s.visited || s.userVote != null).length;
     const cities = new Set(spots.map((s) => s.city)).size;
     return [
       { label: 'Saved', value: spots.length },
@@ -34,10 +31,10 @@ export default function ProfileScreen() {
   }, [spots]);
 
   const confirmResetOnboarding = () => {
-    Alert.alert('Replay onboarding?', 'You can walk through the welcome flow again.', [
+    Alert.alert('Settings', 'Choose an action:', [
       { text: 'Cancel', style: 'cancel' },
       {
-        text: 'Replay',
+        text: 'Reset Onboarding',
         onPress: () => {
           useRoveStore.getState().resetOnboarding();
           router.replace('/onboarding');
@@ -46,13 +43,20 @@ export default function ProfileScreen() {
     ]);
   };
 
+  const toggleMapsApp = () => {
+    lightImpact();
+    setPref('mapsApp', prefs.mapsApp === 'apple' ? 'google' : 'apple');
+  };
+
+  const bannerGap = prefs.islandAlerts ? 56 : 0;
+
   return (
     <ScreenBackground>
       <ScrollView
         contentContainerStyle={[
           styles.scroll,
           {
-            paddingTop: insets.top + layout.headerTopGap,
+            paddingTop: insets.top + layout.headerTopGap + bannerGap,
             paddingBottom: tabClearance,
           },
         ]}
@@ -64,7 +68,7 @@ export default function ProfileScreen() {
             right={
               <GlassButton
                 size={42}
-                accessibilityLabel="Replay onboarding"
+                accessibilityLabel="Settings and reset onboarding"
                 onPress={confirmResetOnboarding}
                 icon={<Ionicons name="settings-outline" size={20} color={colors.textPrimary} />}
               />
@@ -75,7 +79,7 @@ export default function ProfileScreen() {
           <GlassSurface radius={radii.lg} style={styles.profileCard}>
             <View style={styles.identityRow}>
               <View style={styles.avatar}>
-                <Text style={styles.initial}>{user.name[0]?.toUpperCase() || 'R'}</Text>
+                <Text style={styles.initial}>{user.name[0]?.toUpperCase() || 'A'}</Text>
               </View>
               <View style={styles.identityText}>
                 <Text style={styles.name} numberOfLines={1}>
@@ -102,7 +106,7 @@ export default function ProfileScreen() {
             </View>
           </GlassSurface>
 
-          {/* Rove Pro banner */}
+          {/* Rove Pro upgrade banner */}
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Rove Pro"
@@ -112,18 +116,16 @@ export default function ProfileScreen() {
             }}
             style={styles.proPressable}
           >
-            <GlassSurface variant="ice" radius={radii.lg} style={styles.proCard}>
-              <GlassSurface variant="ice" radius={radii.sm} style={styles.proBadge}>
+            <GlassSurface variant="accent" glow radius={radii.lg} style={styles.proCard}>
+              <GlassSurface variant="accent" radius={radii.sm} style={styles.proBadge}>
                 <Ionicons name="compass-outline" size={20} color={colors.accent} />
               </GlassSurface>
               <View style={styles.proText}>
-                <Text style={styles.proTitle}>
-                  {isPro ? 'Rove Pro Active' : 'Rove Pro'}
-                </Text>
+                <Text style={styles.proTitle}>{isPro ? 'Rove Pro Active' : 'Rove Pro'}</Text>
                 <Text style={styles.proSub} numberOfLines={1}>
                   {isPro
-                    ? 'Unlimited imports & shared trip maps'
-                    : 'Unlimited imports & proximity radar'}
+                    ? 'Unlimited imports & live proximity radar'
+                    : 'Unlimited imports & live proximity radar'}
                 </Text>
               </View>
               <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
@@ -138,7 +140,7 @@ export default function ProfileScreen() {
               </View>
               <View style={styles.prefBody}>
                 <Text style={styles.prefTitle}>Proximity Radar</Text>
-                <Text style={styles.prefSub}>Highlight spots within walking range</Text>
+                <Text style={styles.prefSub}>Highlight saved spots within walking range</Text>
               </View>
               <Switch
                 value={prefs.proximityRadar}
@@ -151,54 +153,41 @@ export default function ProfileScreen() {
               />
             </View>
 
-            {liveActivitySupported && (
-              <>
-                <View style={styles.rowDivider} />
-                <View style={styles.prefRow}>
-                  <View style={styles.prefIcon}>
-                    <Ionicons name="notifications-outline" size={18} color={colors.textPrimary} />
-                  </View>
-                  <View style={styles.prefBody}>
-                    <Text style={styles.prefTitle}>Dynamic Island Alerts</Text>
-                    <Text style={styles.prefSub}>Show nearest spot in Live Activities</Text>
-                  </View>
-                  <Switch
-                    value={prefs.islandAlerts}
-                    onValueChange={(v) => {
-                      lightImpact();
-                      setPref('islandAlerts', v);
-                    }}
-                    trackColor={{ false: 'rgba(255,255,255,0.16)', true: colors.accent }}
-                    thumbColor="#FFFFFF"
-                  />
-                </View>
-              </>
-            )}
+            <View style={styles.rowDivider} />
+            <View style={styles.prefRow}>
+              <View style={styles.prefIcon}>
+                <Ionicons name="notifications-outline" size={18} color={colors.textPrimary} />
+              </View>
+              <View style={styles.prefBody}>
+                <Text style={styles.prefTitle}>Dynamic Island Alerts</Text>
+                <Text style={styles.prefSub}>Live proximity pill for nearby spots & squad</Text>
+              </View>
+              <Switch
+                value={prefs.islandAlerts}
+                onValueChange={(v) => {
+                  lightImpact();
+                  setPref('islandAlerts', v);
+                }}
+                trackColor={{ false: 'rgba(255,255,255,0.16)', true: colors.accent }}
+                thumbColor="#FFFFFF"
+              />
+            </View>
 
             <View style={styles.rowDivider} />
             <Pressable
               accessibilityRole="button"
-              onPress={() => {
-                lightImpact();
-                if (shortlist.length === 0) {
-                  router.navigate('/decide');
-                  return;
-                }
-                Alert.alert('Clear shortlist?', `Remove ${shortlist.length} shortlisted spots?`, [
-                  { text: 'Cancel', style: 'cancel' },
-                  { text: 'Clear', style: 'destructive', onPress: clearShortlist },
-                ]);
-              }}
+              accessibilityLabel="Default Maps App"
+              onPress={toggleMapsApp}
               style={styles.prefRow}
             >
               <View style={styles.prefIcon}>
-                <Ionicons name="checkmark-circle-outline" size={18} color={colors.textPrimary} />
+                <Ionicons name="map-outline" size={18} color={colors.textPrimary} />
               </View>
               <View style={styles.prefBody}>
-                <Text style={styles.prefTitle}>Decide Shortlist</Text>
+                <Text style={styles.prefTitle}>Default Maps App</Text>
               </View>
-              <Text style={[styles.prefValue, type.tabular]}>
-                {shortlist.length > 0 ? `${shortlist.length} saved` : 'Empty'}
+              <Text style={styles.prefValue}>
+                {prefs.mapsApp === 'apple' ? 'Apple Maps' : 'Google Maps'}
               </Text>
               <Ionicons name="chevron-forward" size={16} color={colors.textTertiary} />
             </Pressable>
@@ -243,18 +232,9 @@ const styles = StyleSheet.create({
     fontSize: 22,
     fontWeight: '700',
   },
-  identityText: {
-    flex: 1,
-    gap: 2,
-  },
-  name: {
-    color: colors.textPrimary,
-    ...type.headline,
-  },
-  handle: {
-    color: colors.textSecondary,
-    ...type.subhead,
-  },
+  identityText: { flex: 1, gap: 2 },
+  name: { color: colors.textPrimary, ...type.headline },
+  handle: { color: colors.textSecondary, ...type.subhead },
   cardDivider: {
     height: StyleSheet.hairlineWidth,
     backgroundColor: colors.hairline,
@@ -264,27 +244,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: space.md,
   },
-  statCell: {
-    flex: 1,
-    alignItems: 'center',
-    gap: 2,
-  },
+  statCell: { flex: 1, alignItems: 'center', gap: 2 },
   statDivider: {
     width: StyleSheet.hairlineWidth,
     height: 28,
     backgroundColor: colors.hairline,
   },
-  statValue: {
-    color: colors.textPrimary,
-    ...type.headline,
-  },
-  statLabel: {
-    color: colors.textSecondary,
-    ...type.caption,
-  },
-  proPressable: {
-    marginTop: space.md,
-  },
+  statValue: { color: colors.textPrimary, ...type.headline },
+  statLabel: { color: colors.textSecondary, ...type.caption },
+  proPressable: { marginTop: space.md },
   proCard: {
     padding: space.md,
     flexDirection: 'row',
@@ -297,19 +265,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  proText: {
-    flex: 1,
-    gap: 2,
-  },
-  proTitle: {
-    color: colors.textPrimary,
-    ...type.callout,
-    fontWeight: '600',
-  },
-  proSub: {
-    color: colors.textSecondary,
-    ...type.caption,
-  },
+  proText: { flex: 1, gap: 2 },
+  proTitle: { color: colors.textPrimary, ...type.callout, fontWeight: '600' },
+  proSub: { color: colors.textSecondary, ...type.caption },
   sectionLabel: {
     color: colors.textTertiary,
     ...type.overline,
@@ -317,9 +275,7 @@ const styles = StyleSheet.create({
     marginBottom: space.sm,
     marginLeft: space.xs,
   },
-  group: {
-    paddingHorizontal: space.md,
-  },
+  group: { paddingHorizontal: space.md },
   prefRow: {
     minHeight: 58,
     flexDirection: 'row',
@@ -335,22 +291,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  prefBody: {
-    flex: 1,
-    gap: 2,
-  },
-  prefTitle: {
-    color: colors.textPrimary,
-    ...type.callout,
-  },
-  prefSub: {
-    color: colors.textSecondary,
-    ...type.caption,
-  },
-  prefValue: {
-    color: colors.textSecondary,
-    ...type.subhead,
-  },
+  prefBody: { flex: 1, gap: 2 },
+  prefTitle: { color: colors.textPrimary, ...type.callout },
+  prefSub: { color: colors.textSecondary, ...type.caption },
+  prefValue: { color: colors.textSecondary, ...type.subhead },
   rowDivider: {
     height: StyleSheet.hairlineWidth,
     backgroundColor: colors.hairline,
