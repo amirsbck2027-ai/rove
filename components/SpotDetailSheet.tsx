@@ -109,15 +109,6 @@ export function SpotDetailSheet({ spotId, onClose }: { spotId: string; onClose: 
     <BottomSheet onClose={onClose}>
       {(close) => (
         <View style={styles.body}>
-          <View style={styles.closeWrap}>
-            <GlassButton
-              size={40}
-              accessibilityLabel="Close"
-              onPress={() => close()}
-              icon={<Ionicons name="close" size={20} color={colors.textPrimary} />}
-            />
-          </View>
-
           <View style={styles.photoWrap}>
             <Image
               source={{ uri: spot.photo }}
@@ -130,6 +121,15 @@ export function SpotDetailSheet({ spotId, onClose }: { spotId: string; onClose: 
               <View style={[styles.dot, { backgroundColor: status.open ? colors.success : colors.danger }]} />
               <Text style={styles.badgeText}>{status.badge}</Text>
             </GlassSurface>
+            <View style={styles.closeWrap}>
+              <GlassButton
+                size={36}
+                variant="elevated"
+                accessibilityLabel="Close"
+                onPress={() => close()}
+                icon={<Ionicons name="close" size={18} color={colors.textPrimary} />}
+              />
+            </View>
           </View>
 
           <Text style={styles.title} numberOfLines={2}>
@@ -257,17 +257,17 @@ export function SpotDetailSheet({ spotId, onClose }: { spotId: string; onClose: 
               variant="accent"
               glow
               label="Directions"
-              height={54}
+              height={50}
               style={{ flex: 1 }}
-              icon={<Ionicons name="navigate" size={19} color={colors.textPrimary} />}
+              icon={<Ionicons name="navigate" size={18} color={colors.textPrimary} />}
               onPress={handleDirections}
             />
             <GlassButton
               variant="elevated"
               label="Share"
-              height={54}
+              height={50}
               style={{ flex: 1 }}
-              icon={<Ionicons name="share-outline" size={20} color={colors.textPrimary} />}
+              icon={<Ionicons name="share-outline" size={19} color={colors.textPrimary} />}
               onPress={handleShare}
             />
           </View>
@@ -279,100 +279,100 @@ export function SpotDetailSheet({ spotId, onClose }: { spotId: string; onClose: 
 
 const styles = StyleSheet.create({
   body: { paddingHorizontal: layout.sheetX },
-  closeWrap: { position: 'absolute', right: layout.sheetX, top: -space.xs, zIndex: 5 },
+  closeWrap: { position: 'absolute', right: 10, top: 10, zIndex: 5 },
   photoWrap: {
-    marginTop: 44,
+    marginTop: 4,
     borderRadius: radii.md,
     overflow: 'hidden',
-    height: 196,
+    height: 184,
     backgroundColor: colors.surface,
   },
   photo: { ...StyleSheet.absoluteFill, backgroundColor: colors.surface },
   openBadge: {
     position: 'absolute',
-    top: space.sm + 4,
-    right: space.sm + 4,
-    height: 32,
+    top: 10,
+    left: 10,
+    height: 30,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: space.sm + 4,
+    paddingHorizontal: 10,
     gap: 6,
   },
   dot: { width: 7, height: 7, borderRadius: 3.5 },
   badgeText: { color: colors.textPrimary, ...type.caption, fontWeight: '600' },
-  title: { color: colors.textPrimary, ...type.title, marginTop: space.md },
-  meta: { color: colors.textSecondary, ...type.callout, marginTop: space.xs },
+  title: { color: colors.textPrimary, ...type.title, marginTop: 14 },
+  meta: { color: colors.textSecondary, ...type.subhead, marginTop: 4 },
   hypeRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space.sm,
-    marginTop: space.sm + 4,
+    gap: 8,
+    marginTop: 12,
     flexWrap: 'wrap',
   },
   hypePill: {
-    height: 34,
-    paddingHorizontal: space.sm + 4,
+    height: 32,
+    paddingHorizontal: 11,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
   },
   hypeText: { color: colors.textPrimary, ...type.caption, fontWeight: '600' },
   waitPill: {
-    height: 34,
-    paddingHorizontal: space.sm + 4,
+    height: 32,
+    paddingHorizontal: 11,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
   },
   waitText: { color: colors.textSecondary, ...type.caption, fontWeight: '600' },
-  noteCard: { marginTop: space.md, padding: space.md },
-  noteHeader: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginBottom: 6 },
+  noteCard: { marginTop: 12, padding: 14 },
+  noteHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 5 },
   noteOverline: { color: colors.textSecondary, ...type.overline },
   noteBody: { color: colors.textPrimary, ...type.body },
   alsoRow: {
-    marginTop: space.sm + 4,
-    paddingHorizontal: space.md,
-    minHeight: 50,
+    marginTop: 10,
+    paddingHorizontal: 14,
+    minHeight: 46,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: space.sm,
+    gap: 8,
   },
   alsoLabel: { color: colors.textSecondary, ...type.subhead },
-  alsoRight: { flexDirection: 'row', alignItems: 'center', gap: space.sm, flexShrink: 1 },
+  alsoRight: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 },
   avatars: { flexDirection: 'row' },
   avatar: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1.5,
     borderColor: colors.surface,
   },
-  avatarText: { color: colors.textPrimary, fontSize: 12, fontWeight: '700' },
+  avatarText: { color: colors.textPrimary, fontSize: 11, fontWeight: '700' },
   alsoNames: { color: colors.textPrimary, ...type.subhead, fontWeight: '500', flexShrink: 1 },
   voteRow: {
-    marginTop: space.sm + 4,
-    paddingHorizontal: space.md,
-    paddingVertical: space.sm + 2,
+    marginTop: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: space.sm,
+    gap: 8,
   },
   voteLabel: { color: colors.textSecondary, ...type.subhead, fontWeight: '500' },
-  voteButtons: { flexDirection: 'row', gap: space.sm },
+  voteButtons: { flexDirection: 'row', gap: 8 },
   votePill: {
-    height: 34,
-    paddingHorizontal: space.sm + 4,
+    height: 32,
+    paddingHorizontal: 10,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
   },
   votePillText: { color: colors.textSecondary, ...type.caption, fontWeight: '600' },
   votePillTextActive: { color: colors.textPrimary },
-  actions: { flexDirection: 'row', gap: space.sm + 4, marginTop: space.md },
+  actions: { flexDirection: 'row', gap: 10, marginTop: 14 },
 });
 
 export { glass };

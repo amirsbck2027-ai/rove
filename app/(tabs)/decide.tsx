@@ -48,15 +48,14 @@ type DecideMode = 'solo' | 'squad';
 
 export default function DecideScreen() {
   const insets = useSafeAreaInsets();
-  const tabClearance = useTabBarClearance(space.md);
-  const { width: W, height: H } = useWindowDimensions();
+  const tabClearance = useTabBarClearance(12);
+  const { width: W } = useWindowDimensions();
 
   const spots = useRoveStore((s) => s.spots);
   const shortlist = useRoveStore((s) => s.shortlist);
   const toggleShortlist = useRoveStore((s) => s.toggleShortlist);
   const loc = useRoveStore((s) => s.userLocation);
   const city = useRoveStore((s) => s.city);
-  const islandAlerts = useRoveStore((s) => s.prefs.islandAlerts);
   const setActiveRoute = useRoveStore((s) => s.setActiveRoute);
   const setBannerMode = useRoveStore((s) => s.setBannerMode);
   const setSquadState = useRoveStore((s) => s.setSquadState);
@@ -66,6 +65,7 @@ export default function DecideScreen() {
   const [openOnly, setOpenOnly] = useState(true);
   const [index, setIndex] = useState(0);
   const [segWidth, setSegWidth] = useState(0);
+  const [deckSize, setDeckSize] = useState({ width: 0, height: 0 });
 
   // Squad simulated voting state for the current card
   const [mayaYes, setMayaYes] = useState(false);
@@ -278,11 +278,9 @@ export default function DecideScreen() {
     transform: [{ translateX: segX.value }],
   }));
 
-  const headerTop = insets.top + layout.headerTopGap + (islandAlerts ? 56 : 0);
-  const chromeHeight = mode === 'squad' ? 168 : 112;
-  const availableDeckSpace = Math.max(210, H - headerTop - chromeHeight - tabClearance - 100);
-  const cardHeight = Math.min(420, Math.max(210, availableDeckSpace - space.md));
-  const cardWidth = Math.min(W - space.md * 2, layout.maxContentWidth);
+  const headerTop = insets.top + layout.headerTopGap;
+  const cardWidth = deckSize.width > 0 ? deckSize.width : Math.min(W - space.md * 2, layout.maxContentWidth);
+  const cardHeight = deckSize.height > 0 ? Math.min(480, Math.max(240, deckSize.height - 20)) : 360;
 
   const handleGoTogether = (picked: Spot) => {
     setMatchedSpot(null);
@@ -373,7 +371,15 @@ export default function DecideScreen() {
             </View>
           ) : (
             <>
-              <View style={styles.deckArea}>
+              <View
+                style={styles.deckArea}
+                onLayout={(e) => {
+                  const { width: dw, height: dh } = e.nativeEvent.layout;
+                  if (Math.abs(dw - deckSize.width) > 2 || Math.abs(dh - deckSize.height) > 2) {
+                    setDeckSize({ width: dw, height: dh });
+                  }
+                }}
+              >
                 <View style={[styles.stack, { width: cardWidth, height: cardHeight }]}>
                   {backSpot && (
                     <View
@@ -452,15 +458,15 @@ export default function DecideScreen() {
               <View style={styles.footer}>
                 <View style={styles.actions}>
                   <GlassButton
-                    size={56}
+                    size={52}
                     variant="elevated"
                     haptic="none"
                     accessibilityLabel="Skip spot"
                     onPress={() => swipeOut(-1)}
-                    icon={<Ionicons name="close" size={24} color={colors.textPrimary} />}
+                    icon={<Ionicons name="close" size={22} color={colors.textPrimary} />}
                   />
                   <GlassButton
-                    size={68}
+                    size={60}
                     variant="accent"
                     glow
                     haptic="none"
@@ -468,17 +474,17 @@ export default function DecideScreen() {
                     onPress={shuffle}
                     icon={
                       <Animated.View style={diceStyle}>
-                        <Ionicons name="dice-outline" size={28} color={colors.textPrimary} />
+                        <Ionicons name="dice-outline" size={25} color={colors.textPrimary} />
                       </Animated.View>
                     }
                   />
                   <GlassButton
-                    size={56}
-                    variant={shortlist.includes(spot.id) ? 'accent' : 'default'}
+                    size={52}
+                    variant={shortlist.includes(spot.id) ? 'accent' : 'elevated'}
                     haptic="none"
                     accessibilityLabel="Shortlist spot"
                     onPress={() => swipeOut(1)}
-                    icon={<Ionicons name="checkmark" size={24} color={colors.textPrimary} />}
+                    icon={<Ionicons name="checkmark" size={22} color={colors.textPrimary} />}
                   />
                 </View>
                 <Text style={[styles.counter, type.tabular]}>
@@ -514,9 +520,9 @@ const styles = StyleSheet.create({
     maxWidth: layout.maxContentWidth,
   },
   segmented: {
-    marginTop: space.sm + 4,
-    height: 44,
-    padding: 4,
+    marginTop: 10,
+    height: 38,
+    padding: 3,
   },
   segmentedInner: {
     flex: 1,
@@ -566,7 +572,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingTop: space.sm,
+    paddingTop: 14,
   },
   stack: {
     justifyContent: 'center',
@@ -602,10 +608,10 @@ const styles = StyleSheet.create({
   },
   scoreBadge: {
     position: 'absolute',
-    top: space.md,
-    left: space.md,
-    height: 30,
-    paddingHorizontal: space.sm + 4,
+    top: 14,
+    left: 14,
+    height: 28,
+    paddingHorizontal: 10,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
@@ -616,9 +622,9 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   cardOverlay: {
-    paddingHorizontal: space.lg,
-    paddingBottom: space.lg,
-    gap: space.xs + 2,
+    paddingHorizontal: 18,
+    paddingBottom: 18,
+    gap: 4,
   },
   cardTitle: {
     color: colors.textPrimary,
@@ -626,16 +632,16 @@ const styles = StyleSheet.create({
   },
   cardMeta: {
     color: colors.textSecondary,
-    ...type.callout,
+    ...type.subhead,
   },
   sourcePill: {
     alignSelf: 'flex-start',
-    marginTop: space.sm,
-    height: 34,
-    paddingHorizontal: space.md - 4,
+    marginTop: 6,
+    height: 32,
+    paddingHorizontal: 11,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space.sm,
+    gap: 6,
     maxWidth: '100%',
   },
   sourceText: {
@@ -646,14 +652,15 @@ const styles = StyleSheet.create({
   },
   footer: {
     alignItems: 'center',
-    gap: space.sm,
-    paddingTop: space.sm,
+    gap: 6,
+    paddingTop: 12,
+    paddingBottom: 2,
   },
   actions: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: space.lg,
+    gap: 20,
   },
   counter: {
     color: colors.textTertiary,

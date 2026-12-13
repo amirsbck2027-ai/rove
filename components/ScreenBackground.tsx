@@ -9,8 +9,8 @@ export function ScreenBackground({ children }: { children: ReactNode }) {
   return (
     <View style={styles.root}>
       <LinearGradient
-        colors={['#121E32', colors.canvas, colors.canvas]}
-        locations={[0, 0.38, 1]}
+        colors={['#0D1524', colors.canvas, colors.canvas]}
+        locations={[0, 0.28, 1]}
         style={StyleSheet.absoluteFill}
       />
       {children}
@@ -51,8 +51,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: space.md,
-    minHeight: 44,
+    gap: space.sm,
+    minHeight: 40,
   },
   title: {
     color: colors.textPrimary,

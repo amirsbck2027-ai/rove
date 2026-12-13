@@ -56,8 +56,8 @@ export function GlassSurface({
         />
         <LinearGradient
           colors={[glass.highlightFrom, glass.highlightTo]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
+          start={{ x: 0.5, y: 0 }}
+          end={{ x: 0.5, y: 0.55 }}
           style={StyleSheet.absoluteFill}
         />
       </View>
@@ -103,7 +103,7 @@ export function GlassButton({
   label,
   icon,
   size,
-  height = 56,
+  height = 50,
   radius,
   glow = false,
   haptic = 'light',
@@ -175,10 +175,10 @@ interface GlassPillProps {
 }
 
 /** Compact selectable pill used for filters and list chips. */
-export function GlassPill({ label, icon, active, onPress, height = 40, style }: GlassPillProps) {
+export function GlassPill({ label, icon, active, onPress, height = 36, style }: GlassPillProps) {
   return (
     <GlassButton
-      variant={active ? 'ice' : 'default'}
+      variant={active ? 'accent' : 'default'}
       glow={false}
       height={height}
       onPress={onPress}
@@ -201,13 +201,13 @@ export function GlassPill({ label, icon, active, onPress, height = 40, style }: 
 const styles = StyleSheet.create({
   disabled: { opacity: 0.45 },
   center: { alignItems: 'center', justifyContent: 'center' },
-  row: { flexDirection: 'row', paddingHorizontal: space.lg },
+  row: { flexDirection: 'row', paddingHorizontal: 18 },
   label: { color: colors.textPrimary, ...type.callout, fontWeight: '600', flexShrink: 1 },
   labelSpaced: { marginLeft: space.sm },
   iceLabel: { color: colors.textPrimary },
   pillWrap: { alignSelf: 'flex-start' },
-  pillContent: { paddingHorizontal: space.md },
+  pillContent: { paddingHorizontal: 14 },
   pillInner: { flexDirection: 'row', alignItems: 'center' },
-  pillLabel: { color: colors.textPrimary, ...type.subhead, fontWeight: '500', flexShrink: 1 },
-  pillLabelSpaced: { marginLeft: space.sm },
+  pillLabel: { color: colors.textPrimary, ...type.subhead, fontWeight: '600', flexShrink: 1 },
+  pillLabelSpaced: { marginLeft: 6 },
 });

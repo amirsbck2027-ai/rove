@@ -49,17 +49,17 @@ export default function PaywallScreen() {
       {(close) => (
         <View style={styles.body}>
           <GlassButton
-            size={40}
+            size={36}
             haptic="none"
             accessibilityLabel="Close"
             onPress={() => close()}
-            icon={<Ionicons name="close" size={20} color={colors.textPrimary} />}
+            icon={<Ionicons name="close" size={18} color={colors.textPrimary} />}
             style={styles.closeBtn}
           />
 
           <View style={styles.hero}>
-            <GlassSurface variant="accent" glow radius={32} style={styles.emblem}>
-              <Ionicons name="compass-outline" size={32} color={colors.accent} />
+            <GlassSurface variant="accent" glow radius={28} style={styles.emblem}>
+              <Ionicons name="compass-outline" size={28} color={colors.accent} />
             </GlassSurface>
             <Text style={styles.title}>Unlock Rove Pro</Text>
             <Text style={styles.subtitle}>Never lose a saved spot again.</Text>
@@ -143,7 +143,7 @@ export default function PaywallScreen() {
             variant="accent"
             glow
             label={isPro ? 'Rove Pro Active' : 'Start 7-Day Free Trial'}
-            height={56}
+            height={52}
             onPress={() => activate(close)}
           />
 
@@ -191,11 +191,11 @@ const styles = StyleSheet.create({
     marginTop: space.xs,
   },
   emblem: {
-    width: 64,
-    height: 64,
+    width: 56,
+    height: 56,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: space.md,
+    marginBottom: 12,
   },
   title: {
     color: colors.textPrimary,
@@ -206,21 +206,21 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     ...type.subhead,
     textAlign: 'center',
-    marginTop: space.xs,
+    marginTop: 4,
   },
   featureCard: {
-    marginTop: space.lg,
-    paddingHorizontal: space.md,
+    marginTop: 18,
+    paddingHorizontal: 14,
   },
   featureRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space.sm + 4,
-    paddingVertical: space.sm + 4,
+    gap: 12,
+    paddingVertical: 11,
   },
   featureIcon: {
-    width: 36,
-    height: 36,
+    width: 34,
+    height: 34,
     borderRadius: radii.sm,
     backgroundColor: colors.accentSoft,
     alignItems: 'center',
@@ -242,19 +242,19 @@ const styles = StyleSheet.create({
   divider: {
     height: StyleSheet.hairlineWidth,
     backgroundColor: colors.hairline,
-    marginLeft: 48,
+    marginLeft: 46,
   },
   plans: {
     flexDirection: 'row',
-    gap: space.sm + 4,
-    marginTop: space.lg,
+    gap: 10,
+    marginTop: 16,
   },
   planTouch: {
     flex: 1,
   },
   planCard: {
-    padding: space.md,
-    minHeight: 112,
+    padding: 14,
+    minHeight: 104,
     justifyContent: 'space-between',
   },
   bestBadge: {

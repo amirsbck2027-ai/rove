@@ -35,7 +35,6 @@ export default function MapScreen() {
   const collections = useRoveStore((state) => state.collections);
   const city = useRoveStore((state) => state.city);
   const setCity = useRoveStore((state) => state.setCity);
-  const prefs = useRoveStore((state) => state.prefs);
   const userLocation = useRoveStore((state) => state.userLocation);
   const focusRequest = useRoveStore((state) => state.focusRequest);
   const collectionFilter = useRoveStore((state) => state.collectionFilter);
@@ -166,23 +165,39 @@ export default function MapScreen() {
         onFootprintChange={setFootprint}
       />
 
-      <View pointerEvents="box-none" style={[styles.topControls, { top: insets.top + (prefs.islandAlerts ? 56 : 0) + space.md }]}>
+      <View pointerEvents="box-none" style={[styles.topControls, { top: insets.top + space.sm }]}>
         <View style={styles.searchRow}>
           <GlassSurface variant="elevated" radius={radii.pill} style={styles.searchShell}>
-            <Ionicons name="search" size={19} color={colors.textSecondary} />
+            <Ionicons name="search" size={17} color={colors.textSecondary} />
             <TextInput
               accessibilityLabel="Search saved spots"
-              placeholder="Rove  ·  Search saved spots"
+              placeholder="Search saved spots"
               placeholderTextColor={colors.textTertiary}
               value={query}
               onChangeText={setQuery}
               returnKeyType="search"
               style={styles.searchInput}
             />
-            {query.length > 0 && (
+            {query.length > 0 ? (
               <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setQuery('')} hitSlop={10}>
-                <Ionicons name="close-circle" size={18} color={colors.textTertiary} />
+                <Ionicons name="close-circle" size={17} color={colors.textTertiary} />
               </Pressable>
+            ) : (
+              <View style={styles.cityToggle}>
+                {(['Singapore', 'Tokyo'] as const).map((item) => (
+                  <Pressable
+                    key={item}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: city === item }}
+                    onPress={() => changeCity(item)}
+                    style={[styles.cityOption, city === item && styles.cityOptionActive]}
+                  >
+                    <Text style={[styles.cityText, city === item && styles.cityTextActive]}>
+                      {item === 'Singapore' ? 'SG' : 'TYO'}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
             )}
           </GlassSurface>
         </View>
@@ -191,8 +206,8 @@ export default function MapScreen() {
             <GlassPill
               label={activeCollection.name}
               active
-              height={36}
-              icon={<Ionicons name="close" size={14} color={colors.textPrimary} />}
+              height={34}
+              icon={<Ionicons name="close" size={13} color={colors.textPrimary} />}
               onPress={() => setCollectionFilter(null)}
             />
           )}
@@ -201,7 +216,7 @@ export default function MapScreen() {
               key={filter.label}
               label={filter.label}
               active={activeFilter(filter)}
-              height={36}
+              height={34}
               onPress={() => {
                 if (filter.open) setOpenOnly((value) => !value);
                 else if (filter.saved) setSavedOnly((value) => !value);
@@ -209,77 +224,72 @@ export default function MapScreen() {
               }}
             />
           ))}
-          <View style={styles.cityToggle}>
-            {(['Singapore', 'Tokyo'] as const).map((item) => (
-              <Pressable
-                key={item}
-                accessibilityRole="button"
-                accessibilityState={{ selected: city === item }}
-                onPress={() => changeCity(item)}
-                style={[styles.cityOption, city === item && styles.cityOptionActive]}
-              >
-                <Text style={[styles.cityText, city === item && styles.cityTextActive]}>{item === 'Singapore' ? 'SG' : 'Tokyo'}</Text>
-              </Pressable>
-            ))}
-          </View>
         </ScrollView>
       </View>
 
-      <View pointerEvents="box-none" style={styles.mapControls}>
-        <GlassSurface variant="elevated" radius={radii.pill} style={styles.mapControlPill}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Toggle 3D map"
-            onPress={() => {
-              lightImpact();
-              mapRef.current?.toggle3D();
-            }}
-            style={styles.mapControl}
-          >
-            <Text style={styles.control3d}>3D</Text>
-          </Pressable>
-          <View style={styles.controlDivider} />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Reset compass and recenter"
-            onPress={() => {
-              lightImpact();
-              mapRef.current?.resetCompass(anchor);
-            }}
-            style={styles.mapControl}
-          >
-            <Ionicons name="compass-outline" size={21} color={colors.textPrimary} />
-          </Pressable>
-        </GlassSurface>
-      </View>
+      {!flowOpen && (
+        <View pointerEvents="box-none" style={[styles.mapControls, { bottom: tabBarOffset + 154 }]}>
+          <GlassSurface variant="elevated" radius={radii.pill} style={styles.mapControlPill}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Toggle 3D map"
+              onPress={() => {
+                lightImpact();
+                mapRef.current?.toggle3D();
+              }}
+              style={styles.mapControl}
+            >
+              <Text style={styles.control3d}>3D</Text>
+            </Pressable>
+            <View style={styles.controlDivider} />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Reset compass and recenter"
+              onPress={() => {
+                lightImpact();
+                mapRef.current?.resetCompass(anchor);
+              }}
+              style={styles.mapControl}
+            >
+              <Ionicons name="compass-outline" size={19} color={colors.textPrimary} />
+            </Pressable>
+          </GlassSurface>
+        </View>
+      )}
 
-      <View pointerEvents="box-none" style={[styles.bottomControls, { bottom: tabBarOffset + space.md }]}>
+      <View pointerEvents="box-none" style={[styles.bottomControls, { bottom: tabBarOffset + 12 }]}>
         {!flowOpen && flowIds.length === 0 && (
-          <GlassButton
-            variant="accent"
-            glow
-            height={44}
-            label="Plan Tonight"
-            icon={<Ionicons name="sparkles-outline" size={17} color={colors.textPrimary} />}
-            style={styles.planButton}
-            onPress={openFlow}
-          />
+          <View style={styles.planRow}>
+            <GlassButton
+              variant="accent"
+              glow
+              height={38}
+              label="Plan Tonight"
+              icon={<Ionicons name="sparkles-outline" size={15} color={colors.textPrimary} />}
+              style={styles.planButton}
+              contentStyle={styles.planButtonInner}
+              labelStyle={styles.planButtonLabel}
+              onPress={openFlow}
+            />
+          </View>
         )}
         {!flowOpen && flowIds.length > 0 && (
           <View style={styles.activeFlowRow}>
             <GlassButton
               variant="accent"
               glow
-              height={42}
+              height={38}
               label={`Live Route · ${flowIds.length} stops`}
-              icon={<Ionicons name="footsteps-outline" size={16} color={colors.textPrimary} />}
+              icon={<Ionicons name="footsteps-outline" size={15} color={colors.textPrimary} />}
+              contentStyle={styles.planButtonInner}
+              labelStyle={styles.planButtonLabel}
               onPress={() => setFlowOpen(true)}
             />
             <GlassButton
               variant="elevated"
-              size={42}
+              size={38}
               accessibilityLabel="End live route"
-              icon={<Ionicons name="close" size={18} color={colors.textPrimary} />}
+              icon={<Ionicons name="close" size={17} color={colors.textPrimary} />}
               onPress={clearFlow}
             />
           </View>
@@ -289,19 +299,26 @@ export default function MapScreen() {
           <GlassSurface variant="elevated" radius={radii.lg} style={styles.previewCard}>
             <View style={styles.footprintBody}>
               <View style={styles.footprintHeading}>
-                <View style={styles.footprintIcon}><Ionicons name="compass" size={17} color={colors.accent} /></View>
+                <View style={styles.footprintIcon}><Ionicons name="compass" size={16} color={colors.accent} /></View>
                 <View style={styles.footprintCopy}>
                   <Text style={styles.previewTitle}>{city} Footprint</Text>
                   <Text style={[styles.previewMeta, type.tabular]}>{citySpots.length} spots  ·  {visitedCount} visited</Text>
                 </View>
-                <Text style={[styles.percent, type.tabular]}>{exploredPercent}%</Text>
+                <View style={styles.footprintStat}>
+                  <Text style={[styles.percent, type.tabular]}>{exploredPercent}%</Text>
+                  <Text style={styles.exploredLabel}>Explored</Text>
+                </View>
               </View>
               <View style={styles.progressTrack}><View style={[styles.progressFill, { width: `${exploredPercent}%` }]} /></View>
-              <Text style={styles.exploredLabel}>Explored</Text>
             </View>
           </GlassSurface>
         ) : selected ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={`${selected.name}, open details`} onPress={() => router.push(`/spot/${selected.id}`)}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${selected.name}, open details`}
+            style={styles.cardTouch}
+            onPress={() => router.push(`/spot/${selected.id}`)}
+          >
             <GlassSurface variant="elevated" radius={radii.lg} style={styles.previewCard}>
               <Image source={{ uri: selected.photo }} style={styles.previewImage} contentFit="cover" cachePolicy="memory-disk" />
               <View style={styles.previewCopy}>
@@ -310,7 +327,7 @@ export default function MapScreen() {
                   {formatDistance(distanceMeters(distanceOrigin, selected))}  ·  {openStatus(selected).short}  ·  ★ {selected.rating.toFixed(1)}
                 </Text>
               </View>
-              <View style={styles.previewChevron}><Ionicons name="chevron-forward" size={17} color={colors.textSecondary} /></View>
+              <View style={styles.previewChevron}><Ionicons name="chevron-forward" size={16} color={colors.textSecondary} /></View>
             </GlassSurface>
           </Pressable>
         ) : (
@@ -324,7 +341,7 @@ export default function MapScreen() {
       {flowOpen && (
         <TonightsFlowSheet
           stops={flowSpots}
-          bottomOffset={tabBarOffset + space.md}
+          bottomOffset={tabBarOffset + 12}
           onClose={clearFlow}
           onSelectStop={(spot) => {
             setSelectedId(spot.id);
@@ -341,35 +358,40 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
   topControls: { position: 'absolute', left: 0, right: 0, zIndex: 10, alignItems: 'center' },
   searchRow: { width: '100%', maxWidth: layout.maxContentWidth, paddingHorizontal: space.md },
-  searchShell: { minHeight: 52, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.md, gap: space.sm },
-  searchInput: { flex: 1, minWidth: 0, color: colors.textPrimary, ...type.callout, paddingVertical: 0 },
-  filterRow: { alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, paddingTop: space.sm, paddingBottom: 2 },
-  cityToggle: { height: 36, flexDirection: 'row', padding: 3, borderRadius: radii.pill, backgroundColor: 'rgba(10,17,27,0.78)', borderWidth: StyleSheet.hairlineWidth, borderColor: glass.border },
-  cityOption: { minWidth: 40, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 9, borderRadius: radii.pill },
+  searchShell: { height: 46, flexDirection: 'row', alignItems: 'center', paddingLeft: 14, paddingRight: 6, gap: 10 },
+  searchInput: { flex: 1, minWidth: 0, color: colors.textPrimary, ...type.body, paddingVertical: 0 },
+  filterRow: { alignItems: 'center', gap: 8, paddingHorizontal: space.md, paddingTop: 8, paddingBottom: 2 },
+  cityToggle: { height: 32, flexDirection: 'row', padding: 2, borderRadius: radii.pill, backgroundColor: 'rgba(255,255,255,0.06)', borderWidth: StyleSheet.hairlineWidth, borderColor: glass.border },
+  cityOption: { minWidth: 34, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, borderRadius: radii.pill },
   cityOptionActive: { backgroundColor: glass.iceFill },
-  cityText: { color: colors.textSecondary, fontSize: 12, fontWeight: '600' },
+  cityText: { color: colors.textSecondary, fontSize: 11, fontWeight: '600' },
   cityTextActive: { color: colors.textPrimary },
-  mapControls: { position: 'absolute', right: space.md, top: '43%', zIndex: 8 },
-  mapControlPill: { alignItems: 'center', paddingVertical: 5 },
-  mapControl: { width: 42, height: 42, alignItems: 'center', justifyContent: 'center' },
-  control3d: { color: colors.textPrimary, fontSize: 13, fontWeight: '700', letterSpacing: 0.4 },
-  controlDivider: { width: 24, height: StyleSheet.hairlineWidth, backgroundColor: glass.border },
+  mapControls: { position: 'absolute', right: space.md, zIndex: 8 },
+  mapControlPill: { alignItems: 'center', paddingVertical: 3 },
+  mapControl: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center' },
+  control3d: { color: colors.textPrimary, fontSize: 12, fontWeight: '700', letterSpacing: 0.4 },
+  controlDivider: { width: 20, height: StyleSheet.hairlineWidth, backgroundColor: glass.border },
   bottomControls: { position: 'absolute', left: space.md, right: space.md, alignItems: 'center', zIndex: 9 },
-  planButton: { alignSelf: 'center', marginBottom: space.md, minWidth: 154 },
-  activeFlowRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginBottom: space.md },
-  previewCard: { width: '100%', maxWidth: layout.maxContentWidth, minHeight: 92, padding: 12, flexDirection: 'row', alignItems: 'center', gap: space.md, overflow: 'hidden' },
-  previewImage: { width: 64, height: 64, borderRadius: radii.md, backgroundColor: colors.surface },
-  previewCopy: { flex: 1, minWidth: 0, gap: 5 },
+  planRow: { width: '100%', maxWidth: layout.maxContentWidth, alignItems: 'flex-start', marginBottom: 10 },
+  planButton: { alignSelf: 'flex-start' },
+  planButtonInner: { paddingHorizontal: 14 },
+  planButtonLabel: { fontSize: 13, fontWeight: '600' },
+  activeFlowRow: { width: '100%', maxWidth: layout.maxContentWidth, flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 },
+  cardTouch: { width: '100%', maxWidth: layout.maxContentWidth },
+  previewCard: { width: '100%', maxWidth: layout.maxContentWidth, minHeight: 78, padding: 10, flexDirection: 'row', alignItems: 'center', gap: 12, overflow: 'hidden' },
+  previewImage: { width: 58, height: 58, borderRadius: radii.sm, backgroundColor: colors.surface },
+  previewCopy: { flex: 1, minWidth: 0, gap: 3 },
   previewTitle: { color: colors.textPrimary, ...type.callout, fontWeight: '600' },
   previewMeta: { color: colors.textSecondary, ...type.caption },
-  previewChevron: { width: 28, alignItems: 'center' },
-  footprintBody: { flex: 1, justifyContent: 'center' },
-  footprintHeading: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  footprintIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
-  footprintCopy: { flex: 1, gap: 3 },
-  percent: { color: colors.accent, fontSize: 19, lineHeight: 24, fontWeight: '700' },
-  progressTrack: { height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.12)', marginTop: 10, overflow: 'hidden' },
+  previewChevron: { width: 24, alignItems: 'center' },
+  footprintBody: { flex: 1, justifyContent: 'center', paddingHorizontal: 4, paddingVertical: 2 },
+  footprintHeading: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  footprintIcon: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
+  footprintCopy: { flex: 1, gap: 2 },
+  footprintStat: { alignItems: 'flex-end' },
+  percent: { color: colors.accent, fontSize: 17, lineHeight: 20, fontWeight: '700' },
+  exploredLabel: { color: colors.textTertiary, fontSize: 10, fontWeight: '500' },
+  progressTrack: { height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.10)', marginTop: 10, overflow: 'hidden' },
   progressFill: { height: '100%', borderRadius: 2, backgroundColor: colors.accent },
-  exploredLabel: { position: 'absolute', right: 0, bottom: -3, color: colors.textTertiary, ...type.caption, fontSize: 10 },
-  emptyCard: { flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'center', gap: 3 },
+  emptyCard: { flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'center', paddingHorizontal: 14, gap: 2 },
 });

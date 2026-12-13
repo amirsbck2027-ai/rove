@@ -77,12 +77,12 @@ export default function ListDetailScreen() {
             />
             <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.heroBorder]} />
             <GlassButton
-              size={42}
+              size={38}
               variant="elevated"
               accessibilityLabel="Back"
               onPress={dismissModal}
               style={styles.backBtn}
-              icon={<Ionicons name="chevron-back" size={22} color={colors.textPrimary} />}
+              icon={<Ionicons name="chevron-back" size={20} color={colors.textPrimary} />}
             />
           </View>
 
@@ -98,8 +98,8 @@ export default function ListDetailScreen() {
             variant="accent"
             glow
             label="View on Map"
-            height={52}
-            icon={<Ionicons name="map-outline" size={20} color={colors.textPrimary} />}
+            height={48}
+            icon={<Ionicons name="map-outline" size={18} color={colors.textPrimary} />}
             onPress={() => {
               setFilter(collection.id);
               router.replace('/');
@@ -181,11 +181,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   heroWrap: {
-    height: 224,
+    height: 196,
     borderRadius: radii.lg,
     overflow: 'hidden',
     backgroundColor: colors.surface,
-    marginBottom: space.md,
+    marginBottom: 14,
   },
   heroBorder: {
     borderRadius: radii.lg,
@@ -194,8 +194,8 @@ const styles = StyleSheet.create({
   },
   backBtn: {
     position: 'absolute',
-    top: space.sm + 4,
-    left: space.sm + 4,
+    top: 10,
+    left: 10,
   },
   title: {
     color: colors.textPrimary,
@@ -204,30 +204,30 @@ const styles = StyleSheet.create({
   meta: {
     color: colors.textSecondary,
     ...type.subhead,
-    marginTop: space.xs,
+    marginTop: 4,
   },
   mapBtn: {
-    marginTop: space.md,
+    marginTop: 14,
     alignSelf: 'stretch',
   },
   listCard: {
-    marginTop: space.lg,
-    paddingHorizontal: space.md,
+    marginTop: 16,
+    paddingHorizontal: 14,
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space.sm + 4,
-    paddingVertical: space.sm + 4,
+    gap: 12,
+    paddingVertical: 10,
   },
   divider: {
     height: StyleSheet.hairlineWidth,
     backgroundColor: colors.hairline,
-    marginLeft: 68,
+    marginLeft: 62,
   },
   thumb: {
-    width: 56,
-    height: 56,
+    width: 50,
+    height: 50,
     borderRadius: radii.sm,
     backgroundColor: colors.surface,
   },

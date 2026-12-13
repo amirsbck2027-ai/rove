@@ -11,7 +11,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
-import { colors, glass, layout, radii, sheetSpring, space, spring } from '../theme/tokens';
+import { colors, glass, layout, radii, sheetSpring, spring } from '../theme/tokens';
 import { lightImpact } from '../utils/haptics';
 import { GlassSurface } from './GlassSurface';
 
@@ -92,10 +92,10 @@ export function BottomSheet({
     opacity: interpolate(translateY.value, [0, H * 0.6], [1, 0], 'clamp'),
   }));
 
-  const margin = floating ? space.md : 0;
-  const bottomMargin = floating ? Math.max(insets.bottom, space.md) : 0;
-  const topLimit = insets.top + space.sm;
-  const innerBottom = floating ? space.lg : Math.max(insets.bottom, space.md) + space.md;
+  const margin = floating ? 12 : 0;
+  const bottomMargin = floating ? Math.max(insets.bottom, 12) : 0;
+  const topLimit = insets.top + 12;
+  const innerBottom = floating ? 20 : Math.max(insets.bottom, 16) + 8;
   const baseMaxHeight = Math.max(240, H - topLimit - bottomMargin);
 
   // Keep bottom above the keyboard while capping height cleanly below the Dynamic Island.
@@ -138,6 +138,7 @@ export function BottomSheet({
           ]}
         >
           <GlassSurface
+            variant="elevated"
             radius={radii.xl}
             intensity={glass.sheetBlurIntensity}
             style={[
@@ -187,14 +188,14 @@ const styles = StyleSheet.create({
   grabberArea: {
     alignItems: 'center',
     justifyContent: 'center',
-    paddingTop: space.sm + 2,
-    paddingBottom: space.sm + 2,
+    paddingTop: 10,
+    paddingBottom: 6,
   },
   grabber: {
     width: 36,
     height: 4,
     borderRadius: 2,
-    backgroundColor: 'rgba(255,255,255,0.32)',
+    backgroundColor: 'rgba(255,255,255,0.24)',
   },
   scroll: { flexGrow: 0 },
   scrollFull: { flex: 1 },

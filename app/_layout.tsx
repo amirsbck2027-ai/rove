@@ -1,11 +1,10 @@
 import * as SplashScreen from 'expo-splash-screen';
-import { Stack, useSegments, type ErrorBoundaryProps } from 'expo-router';
+import { Stack, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { ProximityBanner } from '../components/ProximityBanner';
 import { useRoveStore } from '../store/useRoveStore';
 import { colors } from '../theme/tokens';
 
@@ -16,13 +15,6 @@ const modal = {
   animation: 'none' as const,
   contentStyle: { backgroundColor: 'transparent' },
 };
-
-function TabBannerHost() {
-  const hasOnboarded = useRoveStore((s) => s.hasOnboarded);
-  const segments = useSegments();
-  if (!hasOnboarded || segments[0] !== '(tabs)') return null;
-  return <ProximityBanner />;
-}
 
 export default function RootLayout() {
   const hydrated = useRoveStore((s) => s.hydrated);
@@ -56,7 +48,6 @@ export default function RootLayout() {
             <Stack.Screen name="paywall" options={modal} />
           </Stack.Protected>
         </Stack>
-        <TabBannerHost />
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

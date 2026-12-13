@@ -250,11 +250,11 @@ export function ImportSpotSheet({ onClose }: { onClose: () => void }) {
           <View style={styles.header}>
             <Text style={styles.title}>Import Spot</Text>
             <GlassButton
-              size={40}
+              size={36}
               haptic="none"
               accessibilityLabel="Close"
               onPress={() => closeSheet()}
-              icon={<Ionicons name="close" size={20} color={colors.textPrimary} />}
+              icon={<Ionicons name="close" size={18} color={colors.textPrimary} />}
             />
           </View>
 
@@ -519,15 +519,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: space.md,
+    marginBottom: 14,
   },
   title: { color: colors.textPrimary, ...type.title },
   urlBar: {
-    height: 52,
-    paddingHorizontal: space.md,
+    height: 46,
+    paddingHorizontal: 14,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space.sm + 2,
+    gap: 10,
   },
   urlInput: {
     flex: 1,
@@ -572,11 +572,11 @@ const styles = StyleSheet.create({
   metaStatus: { color: colors.textSecondary, ...type.caption },
   searchSection: { marginTop: space.md },
   placeSearchBar: {
-    height: 48,
-    paddingHorizontal: space.md,
+    height: 46,
+    paddingHorizontal: 14,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space.sm + 2,
+    gap: 10,
   },
   resultsCard: { marginTop: space.sm, paddingHorizontal: space.sm + 4 },
   resultRow: {
@@ -669,5 +669,5 @@ const styles = StyleSheet.create({
     paddingVertical: 0,
   },
   createAction: { color: colors.accent, ...type.subhead, fontWeight: '600' },
-  saveBtn: { marginTop: space.lg, alignSelf: 'stretch' },
+  saveBtn: { marginTop: 18, alignSelf: 'stretch' },
 });

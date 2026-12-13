@@ -15,11 +15,11 @@ const TABS: { name: string; label: string; icon: keyof typeof Ionicons.glyphMap 
   { name: 'profile', label: 'Profile', icon: 'person' },
 ];
 
-const GAP = 12;
-const INDICATOR_INSET = 6;
+const GAP = 10;
+const INDICATOR_INSET = 5;
 
 function tabBarBottom(insetBottom: number) {
-  return insetBottom > 0 ? Math.max(insetBottom - 4, space.md) : space.md;
+  return Math.max(insetBottom, 12);
 }
 
 /** Distance from screen bottom to the top edge of the floating tab bar. */
@@ -68,7 +68,7 @@ export function FloatingTabBar({ state, navigateToTab }: FloatingTabBarProps) {
       style={[styles.outer, { bottom: tabBarBottom(insets.bottom) }]}
     >
       <View pointerEvents="box-none" style={styles.inner}>
-        <GlassSurface radius={TAB_BAR_HEIGHT / 2} style={styles.bar}>
+        <GlassSurface variant="elevated" radius={TAB_BAR_HEIGHT / 2} style={styles.bar}>
           <View style={styles.tabs} onLayout={(e) => setBarWidth(e.nativeEvent.layout.width)}>
             {tabW > 0 && (
               <Animated.View
@@ -81,7 +81,7 @@ export function FloatingTabBar({ state, navigateToTab }: FloatingTabBarProps) {
               >
                 <GlassSurface
                   variant="accent"
-                  radius={(TAB_BAR_HEIGHT - 12) / 2}
+                  radius={(TAB_BAR_HEIGHT - INDICATOR_INSET * 2) / 2}
                   style={StyleSheet.absoluteFill}
                 />
               </Animated.View>
@@ -108,7 +108,7 @@ export function FloatingTabBar({ state, navigateToTab }: FloatingTabBarProps) {
                 >
                   <Ionicons
                     name={iconName}
-                    size={21}
+                    size={20}
                     color={focused ? colors.accent : colors.textSecondary}
                   />
                   <Text
@@ -127,13 +127,14 @@ export function FloatingTabBar({ state, navigateToTab }: FloatingTabBarProps) {
         </GlassSurface>
 
         <GlassButton
+          variant="elevated"
           size={TAB_BAR_HEIGHT}
           glow={false}
           haptic="medium"
           accessibilityLabel="Import spot"
           style={styles.addBtn}
           onPress={() => router.push('/import')}
-          icon={<Ionicons name="add" size={28} color={colors.textPrimary} />}
+          icon={<Ionicons name="add" size={26} color={colors.textPrimary} />}
         />
       </View>
     </View>
@@ -156,7 +157,7 @@ const styles = StyleSheet.create({
   bar: { flex: 1, height: TAB_BAR_HEIGHT },
   tabs: { flex: 1, flexDirection: 'row', alignItems: 'center' },
   tab: { flex: 1, height: TAB_BAR_HEIGHT, alignItems: 'center', justifyContent: 'center', gap: 2 },
-  label: { fontSize: 11, fontWeight: '600' },
+  label: { fontSize: 10, fontWeight: '600', letterSpacing: 0.1 },
   indicator: { position: 'absolute', top: INDICATOR_INSET, bottom: INDICATOR_INSET },
   addBtn: { marginLeft: GAP },
 });

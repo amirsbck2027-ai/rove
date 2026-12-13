@@ -48,15 +48,13 @@ export default function ProfileScreen() {
     setPref('mapsApp', prefs.mapsApp === 'apple' ? 'google' : 'apple');
   };
 
-  const bannerGap = prefs.islandAlerts ? 56 : 0;
-
   return (
     <ScreenBackground>
       <ScrollView
         contentContainerStyle={[
           styles.scroll,
           {
-            paddingTop: insets.top + layout.headerTopGap + bannerGap,
+            paddingTop: insets.top + layout.headerTopGap,
             paddingBottom: tabClearance,
           },
         ]}
@@ -154,26 +152,6 @@ export default function ProfileScreen() {
             </View>
 
             <View style={styles.rowDivider} />
-            <View style={styles.prefRow}>
-              <View style={styles.prefIcon}>
-                <Ionicons name="notifications-outline" size={18} color={colors.textPrimary} />
-              </View>
-              <View style={styles.prefBody}>
-                <Text style={styles.prefTitle}>Dynamic Island Alerts</Text>
-                <Text style={styles.prefSub}>Live proximity pill for nearby spots & squad</Text>
-              </View>
-              <Switch
-                value={prefs.islandAlerts}
-                onValueChange={(v) => {
-                  lightImpact();
-                  setPref('islandAlerts', v);
-                }}
-                trackColor={{ false: 'rgba(255,255,255,0.16)', true: colors.accent }}
-                thumbColor="#FFFFFF"
-              />
-            </View>
-
-            <View style={styles.rowDivider} />
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Default Maps App"
@@ -208,19 +186,19 @@ const styles = StyleSheet.create({
     maxWidth: layout.maxContentWidth,
   },
   profileCard: {
-    marginTop: space.md,
+    marginTop: 14,
     overflow: 'hidden',
   },
   identityRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space.md,
-    padding: space.md,
+    gap: 14,
+    padding: 16,
   },
   avatar: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    width: 52,
+    height: 52,
+    borderRadius: 26,
     backgroundColor: colors.surfaceRaised,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: glass.iceBorder,
@@ -229,7 +207,7 @@ const styles = StyleSheet.create({
   },
   initial: {
     color: colors.accent,
-    fontSize: 22,
+    fontSize: 20,
     fontWeight: '700',
   },
   identityText: { flex: 1, gap: 2 },
@@ -242,26 +220,26 @@ const styles = StyleSheet.create({
   statsRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: space.md,
+    paddingVertical: 14,
   },
   statCell: { flex: 1, alignItems: 'center', gap: 2 },
   statDivider: {
     width: StyleSheet.hairlineWidth,
-    height: 28,
+    height: 24,
     backgroundColor: colors.hairline,
   },
   statValue: { color: colors.textPrimary, ...type.headline },
   statLabel: { color: colors.textSecondary, ...type.caption },
-  proPressable: { marginTop: space.md },
+  proPressable: { marginTop: 12 },
   proCard: {
-    padding: space.md,
+    padding: 14,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space.sm + 4,
+    gap: 12,
   },
   proBadge: {
-    width: 40,
-    height: 40,
+    width: 38,
+    height: 38,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -271,17 +249,17 @@ const styles = StyleSheet.create({
   sectionLabel: {
     color: colors.textTertiary,
     ...type.overline,
-    marginTop: space.lg,
-    marginBottom: space.sm,
-    marginLeft: space.xs,
+    marginTop: 22,
+    marginBottom: 8,
+    marginLeft: 4,
   },
-  group: { paddingHorizontal: space.md },
+  group: { paddingHorizontal: 14 },
   prefRow: {
-    minHeight: 58,
+    minHeight: 54,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space.sm + 4,
-    paddingVertical: space.sm,
+    gap: 12,
+    paddingVertical: 10,
   },
   prefIcon: {
     width: 32,

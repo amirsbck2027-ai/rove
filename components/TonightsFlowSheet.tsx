@@ -90,13 +90,13 @@ export function TonightsFlowSheet({
             </Text>
           </View>
           <GlassButton
-            size={38}
+            size={36}
             accessibilityLabel="Close Tonight's Flow"
             onPress={() => {
               lightImpact();
               onClose();
             }}
-            icon={<Ionicons name="close" size={19} color={colors.textPrimary} />}
+            icon={<Ionicons name="close" size={18} color={colors.textPrimary} />}
           />
         </View>
 
@@ -172,9 +172,9 @@ export function TonightsFlowSheet({
           variant="accent"
           glow
           label="Start Live Route"
-          height={52}
+          height={48}
           haptic="none"
-          icon={<Ionicons name="navigate" size={18} color={colors.textPrimary} />}
+          icon={<Ionicons name="navigate" size={17} color={colors.textPrimary} />}
           onPress={() => {
             mediumImpact();
             onStartRoute(stops);
@@ -196,9 +196,9 @@ const styles = StyleSheet.create({
   card: {
     width: '100%',
     maxWidth: layout.maxContentWidth,
-    paddingHorizontal: space.md + 4,
-    paddingTop: space.sm + 2,
-    paddingBottom: space.md + 2,
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: 14,
     overflow: 'hidden',
   },
   grabber: {
@@ -206,41 +206,41 @@ const styles = StyleSheet.create({
     width: 36,
     height: 4,
     borderRadius: 2,
-    backgroundColor: 'rgba(255,255,255,0.3)',
-    marginBottom: space.sm + 2,
+    backgroundColor: 'rgba(255,255,255,0.24)',
+    marginBottom: 10,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: space.sm + 4,
+    marginBottom: 10,
   },
   headerCopy: { flex: 1, minWidth: 0, gap: 2 },
   title: { color: colors.textPrimary, ...type.headline },
   subtitle: { color: colors.textSecondary, ...type.caption },
-  list: { maxHeight: 248 },
-  listContent: { gap: space.xs },
+  list: { maxHeight: 224 },
+  listContent: { gap: 2 },
   stopRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: space.sm + 4,
-    paddingVertical: space.xs + 2,
+    gap: 10,
+    paddingVertical: 5,
   },
-  railCol: { alignItems: 'center', width: 26, paddingTop: 2 },
+  railCol: { alignItems: 'center', width: 24, paddingTop: 2 },
   stepBadge: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
     backgroundColor: glass.iceFill,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: glass.iceBorder,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  stepNumber: { color: colors.accent, fontSize: 12, fontWeight: '700' },
+  stepNumber: { color: colors.accent, fontSize: 11, fontWeight: '700' },
   railLine: {
     width: 1.5,
-    height: 40,
+    height: 36,
     backgroundColor: 'rgba(124,196,255,0.34)',
     marginTop: 4,
   },
@@ -254,11 +254,11 @@ const styles = StyleSheet.create({
   statusDot: { width: 6, height: 6, borderRadius: 3 },
   waitText: { color: colors.textSecondary, ...type.caption, flexShrink: 1 },
   thumb: {
-    width: 48,
-    height: 48,
+    width: 44,
+    height: 44,
     borderRadius: radii.sm,
     backgroundColor: colors.surface,
-    marginTop: 4,
+    marginTop: 2,
   },
-  cta: { marginTop: space.md, alignSelf: 'stretch' },
+  cta: { marginTop: 12, alignSelf: 'stretch' },
 });

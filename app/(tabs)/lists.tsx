@@ -19,7 +19,6 @@ export default function ListsScreen() {
 
   const collections = useRoveStore((s) => s.collections);
   const spots = useRoveStore((s) => s.spots);
-  const islandAlerts = useRoveStore((s) => s.prefs.islandAlerts);
   const setFilter = useRoveStore((s) => s.setCollectionFilter);
 
   const [sharedOnly, setSharedOnly] = useState(false);
@@ -30,7 +29,7 @@ export default function ListsScreen() {
   );
 
   const contentW = Math.min(width, layout.maxContentWidth) - layout.screenX * 2;
-  const cardW = Math.floor((contentW - space.md) / 2);
+  const cardW = Math.floor((contentW - 12) / 2);
 
   return (
     <ScreenBackground>
@@ -38,7 +37,7 @@ export default function ListsScreen() {
         contentContainerStyle={[
           styles.scroll,
           {
-            paddingTop: insets.top + layout.headerTopGap + (islandAlerts ? 56 : 0),
+            paddingTop: insets.top + layout.headerTopGap,
             paddingBottom: tabClearance,
           },
         ]}
@@ -110,18 +109,19 @@ export default function ListsScreen() {
                     />
                   ) : null}
                   <LinearGradient
-                    colors={['rgba(7,11,18,0.04)', 'rgba(7,11,18,0.52)']}
+                    colors={['rgba(7,11,18,0.02)', 'rgba(7,11,18,0.28)', 'rgba(7,11,18,0.88)']}
+                    locations={[0, 0.48, 1]}
                     style={StyleSheet.absoluteFill}
                   />
                   <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.cardBorder]} />
 
                   {c.friends > 0 && (
                     <GlassSurface variant="elevated" radius={radii.pill} style={styles.sharedBadge}>
-                      <Ionicons name="people" size={13} color={colors.textPrimary} />
+                      <Ionicons name="people" size={12} color={colors.textPrimary} />
                     </GlassSurface>
                   )}
 
-                  <GlassSurface variant="elevated" radius={radii.md} style={styles.cardLabel}>
+                  <View style={styles.cardLabel}>
                     <Text style={styles.cardTitle} numberOfLines={1}>
                       {c.name}
                     </Text>
@@ -129,7 +129,7 @@ export default function ListsScreen() {
                       {count} {count === 1 ? 'spot' : 'spots'}
                       {c.friends > 0 ? `  \u2022  ${c.friends} ${c.friends === 1 ? 'friend' : 'friends'}` : ''}
                     </Text>
-                  </GlassSurface>
+                  </View>
                 </Pressable>
               );
             })}
@@ -150,14 +150,14 @@ const styles = StyleSheet.create({
     maxWidth: layout.maxContentWidth,
   },
   importPressable: {
-    marginTop: space.md,
+    marginTop: 12,
   },
   importBar: {
-    height: 52,
-    paddingHorizontal: space.md,
+    height: 46,
+    paddingHorizontal: 14,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space.sm + 2,
+    gap: 10,
   },
   importPlaceholder: {
     flex: 1,
@@ -167,16 +167,16 @@ const styles = StyleSheet.create({
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: space.md,
-    marginTop: space.md,
+    gap: 12,
+    marginTop: 14,
   },
   card: {
-    aspectRatio: 0.78,
+    aspectRatio: 0.86,
     borderRadius: radii.lg,
     overflow: 'hidden',
     backgroundColor: colors.surface,
     justifyContent: 'flex-end',
-    padding: space.sm,
+    padding: 14,
   },
   cardBorder: {
     borderRadius: radii.lg,
@@ -185,25 +185,23 @@ const styles = StyleSheet.create({
   },
   sharedBadge: {
     position: 'absolute',
-    top: space.sm + 2,
-    right: space.sm + 2,
-    width: 28,
-    height: 28,
+    top: 10,
+    right: 10,
+    width: 26,
+    height: 26,
     alignItems: 'center',
     justifyContent: 'center',
   },
   cardLabel: {
-    paddingHorizontal: space.sm + 4,
-    paddingVertical: space.sm + 2,
+    gap: 2,
   },
   cardTitle: {
     color: colors.textPrimary,
     ...type.callout,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   cardMeta: {
     color: colors.textSecondary,
     ...type.caption,
-    marginTop: 2,
   },
 });

@@ -171,7 +171,7 @@ export function SquadMatchOverlay({
                 variant="accent"
                 glow
                 label="Go Together"
-                height={54}
+                height={50}
                 haptic="none"
                 icon={<Ionicons name="navigate" size={18} color={colors.textPrimary} />}
                 onPress={() => {
@@ -182,7 +182,7 @@ export function SquadMatchOverlay({
               <GlassButton
                 variant="elevated"
                 label="Keep Swiping"
-                height={50}
+                height={46}
                 onPress={onKeepSwiping}
               />
             </View>
@@ -195,13 +195,13 @@ export function SquadMatchOverlay({
 
 const styles = StyleSheet.create({
   roomBar: {
-    height: 48,
-    paddingHorizontal: space.sm + 4,
+    height: 42,
+    paddingHorizontal: 12,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: space.sm,
-    marginTop: space.sm,
+    gap: 8,
+    marginTop: 8,
   },
   roomLeft: {
     flexDirection: 'row',
